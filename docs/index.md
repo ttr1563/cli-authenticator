@@ -72,6 +72,7 @@ e1f4aac5aecad782e9857cdce83188d4d45292f422d13916b7c0dc285add19ef
 
 [GitHubリポジトリ](https://github.com/ttr1563/cli-authenticator) · [GitHub Issues](https://github.com/ttr1563/cli-authenticator/issues) · [Google公式のエクスポート手順](https://support.google.com/accounts/answer/1066447?hl=ja)
 {% endcapture %}
+{::nomarkdown}
 <!doctype html>
 <html lang="ja">
 <head>
@@ -94,3 +95,4 @@ e1f4aac5aecad782e9857cdce83188d4d45292f422d13916b7c0dc285add19ef
 <main>{{ guide | markdownify }}</main>
 </body>
 </html>
+{:/nomarkdown}
