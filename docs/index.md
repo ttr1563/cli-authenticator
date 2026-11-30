@@ -6,71 +6,42 @@ permalink: /
 {% capture guide %}
 # CLI Authenticator
 
-Google Authenticatorでエクスポートしたアカウントを取り込み、端末の時刻からワンタイムコード（TOTP）を表示します。登録とコード生成はオフラインで行います。
+Windows、macOS、Linuxのターミナルで、2段階認証に使うワンタイムコード（TOTP）を生成・表示します。コードは30秒ごとに更新され、切り替えまでの残り時間と一緒にオフラインで確認できます。
 
-**[v1.0.0 のダウンロード（otp.pyc）](./otp.pyc)**
+## ダウンロード
 
-配布ファイルはCPython 3.12用のコンパイル済みバイトコードです。対応環境はWindows x64、macOS 11以降のIntel・Appleシリコン、glibc 2.28以降のLinux x64・ARM64です。
+使う端末に合うファイルを選んで展開してください。実行環境は同梱されています。
 
-## インストール
+| OS | ダウンロード |
+| --- | --- |
+| Windows | [x64（ZIP）](https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.0/cli-authenticator-windows-x64.zip) |
+| macOS | [Appleシリコン](https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.0/cli-authenticator-macos-apple-silicon.tar.gz) · [Intel](https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.0/cli-authenticator-macos-intel.tar.gz) |
+| Linux | [x64](https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.0/cli-authenticator-linux-x64.tar.gz) · [ARM64](https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.0/cli-authenticator-linux-arm64.tar.gz) |
 
-`otp.pyc` を専用フォルダーに保存し、そのフォルダーをターミナルで開きます。依存パッケージの取得にはインターネット接続が必要です。
+対応環境はWindows 10/11 x64、macOS 11以降、glibc 2.28以降のLinuxです。[SHA-256の一覧](https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.0/SHA256SUMS.txt)で配布ファイルを確認できます。
 
-### Windows（コマンドプロンプト）
+## 認証コードを表示する
 
-```bat
-py -3.12 -m venv .venv
-.venv\Scripts\python.exe -m pip install --only-binary=:all: protobuf==7.36.2 Pillow==13.0.0 zxing-cpp==3.2.0.post1 pywin32==312
-.venv\Scripts\python.exe -I otp.pyc --help
-```
+展開したフォルダーでターミナルを開きます。登録が済んだら、`list` でIDを確認し、`show 1` のようにIDを指定してコードを表示します。初めて使う場合は、下の登録手順から始めてください。
 
-### macOS / Linux
+| 操作 | Windows（コマンドプロンプト） | macOS / Linux |
+| --- | --- | --- |
+| 登録一覧 | `otp.cmd list` | `./otp list` |
+| ID 1のコードを表示 | `otp.cmd show 1` | `./otp show 1` |
 
-```sh
-python3.12 -m venv .venv
-.venv/bin/python -m pip install --only-binary=:all: protobuf==7.36.2 Pillow==13.0.0 zxing-cpp==3.2.0.post1 pycryptodome==4.6.0
-.venv/bin/python -I otp.pyc --help
-```
+PowerShellでは `.\otp.cmd` を使います。OSの時刻自動同期を有効にしてください。
 
-### カメラを使う場合
+## Google Authenticatorから登録を取り込む
 
-仮想環境にカメラ用の依存を追加します。
+1. ターミナルで `otp.cmd import`（Windows）または `./otp import`（macOS・Linux）を実行します。
+2. 開いたブラウザーで「カメラを開始」を押し、スマホのGoogle Authenticatorの「エクスポート」に表示された移行QRをカメラに向けます。複数ページは同じ操作内で順に読み取ります。
+3. 読み取りが完了したらターミナルに戻り、登録結果を確認します。macOSとLinuxでは初回に保存用のパスフレーズを設定します。
 
-```bat
-.venv\Scripts\python.exe -m pip install --only-binary=:all: numpy==2.5.5 opencv-python==4.13.0.92
-```
+QRの読み取りはPC内で行います。カメラを利用できない場合は、`import page1.png page2.jpg` のように同じエクスポートの全画像を指定できます。移行QRの形式バージョン1に含まれる6桁・8桁のTOTPに対応します。
 
-```sh
-.venv/bin/python -m pip install --only-binary=:all: numpy==2.5.5 opencv-python==4.13.0.92
-```
+WindowsではDPAPIで、macOSとLinuxでは設定したパスフレーズで登録情報を暗号化します。保存された登録を別の端末でも使う場合は、その端末で移行QRを読み取ってください。
 
-上のコマンドはWindows用、下はmacOS / Linux用です。macOSでカメラを使うにはAppleシリコンでは13以降、Intelでは14以降が必要です。LinuxではX11またはXWaylandとOpenCVのGUI用共有ライブラリが必要です。
-
-## 登録とコード表示
-
-1. スマホでGoogle Authenticatorの「アカウントを移行」または「コードを移行」から「エクスポート」を開きます。
-2. `--help` を `import` に替えて実行し、スマホのQRをPCのカメラに向けます。複数ページは同じ操作内で順に読み取ります。画像の場合は `import page1.png page2.jpg` のように同じエクスポートの全ファイルを指定します。
-3. `list` で登録IDを確認し、`show 1` のようにIDを指定してコードと残り時間を表示します。
-
-```sh
-.venv/bin/python -I otp.pyc import
-.venv/bin/python -I otp.pyc list
-.venv/bin/python -I otp.pyc show 1
-```
-
-Windowsでは先頭を `.venv\Scripts\python.exe` に替えます。カメラ取り込みではフレームを保存しません。QR画像には認証用の秘密鍵が含まれるため、クラウド同期の対象外に保存し、登録を確認したら削除してください。
-
-WindowsではDPAPIで登録情報を保護します。macOSとLinuxでは、初回に設定するパスフレーズを保存済みの登録を開くときに入力します。各端末でOSの時刻自動同期を有効にしてください。対応するのは移行QR形式バージョン1のTOTP（6桁または8桁）です。
-
-## ファイルの確認
-
-`otp.pyc` のSHA-256
-
-```text
-e1f4aac5aecad782e9857cdce83188d4d45292f422d13916b7c0dc285add19ef
-```
-
-[GitHubリポジトリ](https://github.com/ttr1563/cli-authenticator) · [GitHub Issues](https://github.com/ttr1563/cli-authenticator/issues) · [Google公式のエクスポート手順](https://support.google.com/accounts/answer/1066447?hl=ja)
+[Google公式のエクスポート手順](https://support.google.com/accounts/answer/1066447?hl=ja) · [GitHubリポジトリ](https://github.com/ttr1563/cli-authenticator)
 {% endcapture %}
 {::nomarkdown}
 <!doctype html>
