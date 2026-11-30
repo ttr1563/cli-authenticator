@@ -100,6 +100,7 @@ permalink: /
     .guide li + li { margin-top: .5rem; }
     .command { margin-top: .8rem; overflow-x: auto; padding: .7rem .85rem; background: #eaf2eb; border-radius: .6rem; font-size: .88rem; }
     .command code { color: #154632; }
+    #install .command { white-space: pre-wrap; overflow-wrap: anywhere; }
     .guide details { margin-top: .9rem; padding-top: .75rem; border-top: 1px solid var(--line); }
     .guide summary { cursor: pointer; color: var(--green); font-weight: 700; }
     .guide details p, .guide .official { margin-top: .65rem; font-size: .9rem; }
@@ -112,7 +113,7 @@ permalink: /
       .terminal { max-width: 31rem; }
     }
     @media (max-width: 44rem) {
-      .platforms, .guides { grid-template-columns: 1fr; }
+      .platforms, .guides { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 28rem) {
       .wrap { width: calc(100% - 1.5rem); }
@@ -127,6 +128,7 @@ permalink: /
   <header class="wrap bar">
     <a class="brand" href="#top"><span class="mark" aria-hidden="true">&gt;_</span>CLI Authenticator</a>
     <nav class="nav" aria-label="ページ内の案内">
+      <a href="#install">インストール</a>
       <a href="#usage">使い方</a>
       <a href="https://github.com/ttr1563/cli-authenticator">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
@@ -194,13 +196,43 @@ permalink: /
       </div>
     </section>
 
+    <section id="install" class="section" aria-labelledby="install-title">
+      <h2 id="install-title">コマンドでインストール</h2>
+      <p class="section-intro">macOSとLinuxでは、ターミナルから導入する方法も選べます。</p>
+      <div class="guides">
+        <article class="guide">
+          <h3>Homebrew</h3>
+          <p>macOSでHomebrewを使っている場合の導入方法です。</p>
+          <pre class="command"><code>brew tap ttr1563/cli-authenticator https://github.com/ttr1563/cli-authenticator.git
+brew install ttr1563/cli-authenticator/cli-authenticator</code></pre>
+          <p class="official"><code>otp --help</code> で起動を確認できます。</p>
+        </article>
+        <article class="guide">
+          <h3>dnf / yum</h3>
+          <p>RPMに対応したLinuxでは、端末のアーキテクチャに合うパッケージを直接インストールできます。</p>
+          <pre class="command"><code>sudo dnf install \
+  "https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.2/cli-authenticator-1.1.0-1.$(uname -m).rpm"</code></pre>
+          <p class="official">yumを使う環境では <code>dnf</code> を <code>yum</code> に替えます。RPM署名を必須にしている環境では、シェルインストーラーを利用できます。 <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.2/RPM-SHA256SUMS.txt">RPMのSHA-256</a></p>
+        </article>
+        <article class="guide">
+          <h3>シェルインストーラー</h3>
+          <p>macOS・Linuxのユーザーディレクトリに、管理者権限なしでインストールします。</p>
+          <pre class="command"><code>curl -fLO https://ttr1563.github.io/cli-authenticator/install.sh
+sh install.sh</code></pre>
+          <p class="official"><code>"$HOME/.local/bin/otp" --help</code> で起動を確認できます。コマンド名だけで起動するには <code>~/.local/bin</code> をPATHに追加します。</p>
+        </article>
+      </div>
+    </section>
+
     <section id="usage" class="section" aria-labelledby="usage-title">
       <h2 id="usage-title">使い方</h2>
-      <p class="section-intro">展開したフォルダーでターミナルを開きます。初めての場合は既存の登録を取り込んでください。</p>
+      <p class="section-intro">コマンドで導入した場合は <code>otp</code> を使います。アーカイブを展開した場合は、そのフォルダーでターミナルを開きます。初めての場合は既存の登録を取り込んでください。</p>
       <div class="guides">
         <article class="guide">
           <h3>認証コードを表示する</h3>
           <p><code>list</code> で登録IDを確認し、<code>show</code> にIDを指定します。</p>
+          <pre class="command" aria-label="インストール後のコマンド"><code>otp list
+otp show 1</code></pre>
           <pre class="command" aria-label="macOS Linuxのコマンド"><code>./otp list
 ./otp show 1</code></pre>
           <pre class="command" aria-label="Windowsのコマンド"><code>otp.cmd list
@@ -210,7 +242,7 @@ otp.cmd show 1</code></pre>
         <article class="guide" id="import">
           <h3>Google Authenticatorから登録を取り込む</h3>
           <ol>
-            <li><code>otp.cmd import</code>（Windows）または <code>./otp import</code>（macOS・Linux）を実行します。</li>
+            <li><code>otp import</code> を実行します。アーカイブから起動する場合は <code>otp.cmd import</code>（Windows）または <code>./otp import</code>（macOS・Linux）を使います。</li>
             <li>ブラウザーで「カメラを開始」を押し、スマホの移行QRを向けます。複数枚ある場合は順に読み取ります。</li>
             <li>ターミナルに戻って登録結果を確認します。macOS・Linuxでは初回にパスフレーズを設定します。</li>
           </ol>
