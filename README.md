@@ -1,10 +1,11 @@
 # CLI Authenticator
 
-Google Authenticatorでエクスポートしたアカウントを取り込み、Windows、macOS、Linuxのターミナルでワンタイムコード（TOTP）を表示します。カメラでQRを直接読み取れるほか、ローカルのPNG・JPEGにも対応します。登録とコード生成は端末内で行います。
+Windows、macOS、Linuxのターミナルで、2段階認証に使うワンタイムコード（TOTP）を生成・表示します。登録済みのアカウントの認証コードと、切り替えまでの残り時間をオフラインで確認できます。
 
-- [導入・操作ガイド](https://ttr1563.github.io/cli-authenticator/)
-- [v1.0.0 のコンパイル済みファイル](https://github.com/ttr1563/cli-authenticator/raw/refs/tags/v1.0.0/docs/otp.pyc)
+[ダウンロード・使い方](https://ttr1563.github.io/cli-authenticator/) · [配布ファイル一覧](https://github.com/ttr1563/cli-authenticator/releases/tag/v1.1.0)
 
-実行にはCPython 3.12とガイドに記載の依存パッケージが必要です。
+OSに合うファイルをダウンロードして展開し、そのフォルダーで `otp.cmd list`（Windows）または `./otp list`（macOS・Linux）を実行します。必要な実行環境は同梱されています。
+
+既存の登録は、Google Authenticatorの移行用QRから取り込めます。PCのカメラで読み取る方法と、ローカルのQR画像を指定する方法があります。
 
 [MITライセンス](LICENSE)
