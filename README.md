@@ -4,7 +4,7 @@ Windows、macOS、Linuxのターミナルで、2段階認証に使うワンタ�
 
 [ダウンロード・使い方](https://ttr1563.github.io/cli-authenticator/) · [配布ファイル一覧](https://github.com/ttr1563/cli-authenticator/releases/tag/v1.1.0)
 
-macOS・Linuxでは、Homebrew、dnf／yum、シェルインストーラーから導入方法を選べます。 [コマンドでインストール](https://ttr1563.github.io/cli-authenticator/#install)
+WindowsではPowerShellから導入できます。macOS・Linuxでは、OSに応じてHomebrew、dnf／yum、シェルインストーラーを利用できます。 [コマンドでインストール](https://ttr1563.github.io/cli-authenticator/#install)
 
 OSに合うファイルをダウンロードして展開し、そのフォルダーで `otp.cmd list`（Windows）または `./otp list`（macOS・Linux）を実行します。必要な実行環境は同梱されています。
 
