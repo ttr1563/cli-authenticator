@@ -198,8 +198,19 @@ permalink: /
 
     <section id="install" class="section" aria-labelledby="install-title">
       <h2 id="install-title">コマンドでインストール</h2>
-      <p class="section-intro">macOSとLinuxでは、ターミナルから導入する方法も選べます。</p>
+      <p class="section-intro">使っているOSに合わせて、ターミナルから導入できます。</p>
       <div class="guides">
+        <article class="guide" id="powershell">
+          <h3>Windows PowerShell</h3>
+          <p>Windows 10／11 x64のユーザーディレクトリに導入し、ユーザーのPATHに追加します。管理者権限は不要です。</p>
+          <pre class="command"><code>&amp; {
+    $installer = Join-Path $env:TEMP 'cli-authenticator-install.ps1'
+    Invoke-WebRequest -UseBasicParsing 'https://ttr1563.github.io/cli-authenticator/install.ps1' -OutFile $installer -ErrorAction Stop
+    &amp; $installer
+}
+otp --help</code></pre>
+          <p class="official">端末の実行ポリシーでスクリプトの起動が制限されている場合は、<a href="#download">Windows版ZIP</a>を使えます。</p>
+        </article>
         <article class="guide">
           <h3>Homebrew</h3>
           <p>macOSでHomebrewを使っている場合の導入方法です。</p>
