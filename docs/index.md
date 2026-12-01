@@ -238,8 +238,18 @@ sh install.sh</code></pre>
 
     <section id="usage" class="section" aria-labelledby="usage-title">
       <h2 id="usage-title">使い方</h2>
-      <p class="section-intro">コマンドで導入した場合は <code>otp</code> を使います。アーカイブを展開した場合は、そのフォルダーでターミナルを開きます。初めての場合は既存の登録を取り込んでください。</p>
+      <p class="section-intro">コマンドで導入した場合は <code>otp</code> を使います。アーカイブから使う場合は、展開先でターミナルを開き、WindowsのPowerShellでは <code>.\otp.cmd</code>、macOS・Linuxでは <code>./otp</code> を使います。</p>
       <div class="guides">
+        <article class="guide" id="register">
+          <h3>サービスの2段階認証を登録する</h3>
+          <p>サービスの2段階認証設定を開き、セットアップキー、登録リンク、設定用QRのいずれかを用意します。</p>
+          <ul>
+            <li>キーや <code>otpauth://totp</code> リンクは <code>otp add</code> を実行し、非表示の入力欄に入力します。</li>
+            <li>設定用QRは <code>otp import</code> でカメラから読み取ります。PCに表示中のQRは、<code>otp import setup.png</code> のように画像からも読み取れます。</li>
+            <li><code>otp list</code> でIDを確認し、<code>otp show 1</code> などで表示したコードをサービスの確認欄に入力します。</li>
+          </ul>
+          <p class="official">初回に解除用パスフレーズを設定します。Windowsでは15文字以上です。</p>
+        </article>
         <article class="guide">
           <h3>認証コードを表示する</h3>
           <p><code>list</code> で登録IDを確認し、<code>show</code> にIDを指定します。</p>
@@ -250,16 +260,6 @@ otp show 1</code></pre>
           <pre class="command" aria-label="Windowsのコマンド"><code>otp.cmd list
 otp.cmd show 1</code></pre>
           <p class="official">PowerShellでは <code>.\otp.cmd</code> を使います。OSの時刻自動同期を有効にしてください。</p>
-        </article>
-        <article class="guide" id="register">
-          <h3>サービスの2段階認証を登録する</h3>
-          <p>サービスの2段階認証設定を開き、セットアップキー、登録リンク、設定用QRのいずれかを用意します。</p>
-          <ul>
-            <li>キーや <code>otpauth://totp</code> リンクは <code>otp add</code> を実行し、非表示の入力欄に入力します。</li>
-            <li>設定用QRは <code>otp import</code> でカメラから読み取ります。PCに表示中のQRは、<code>otp import setup.png</code> のように画像からも読み取れます。</li>
-            <li><code>otp list</code> でIDを確認し、<code>otp show 1</code> などで表示したコードをサービスの確認欄に入力します。</li>
-          </ul>
-          <p class="official">初回に解除用パスフレーズを設定します。Windowsでは15文字以上です。</p>
         </article>
         <article class="guide" id="import">
           <h3>Google Authenticatorから登録を取り込む</h3>
@@ -278,7 +278,7 @@ otp.cmd show 1</code></pre>
     </section>
 
     <footer class="footer">
-      <p>登録情報は端末内で暗号化します。WindowsではWindowsユーザーと解除用パスフレーズで保護します。macOS・Linuxではパスフレーズで保護します。別の端末では、移行QRを取り込んでください。</p>
+      <p>登録情報は端末内で暗号化します。WindowsではWindowsユーザーと解除用パスフレーズで保護します。macOS・Linuxではパスフレーズで保護します。別の端末では、サービスのセットアップキーや設定用QRから登録するか、Google Authenticatorの移行QRを使います。</p>
     </footer>
   </main>
 </body>
