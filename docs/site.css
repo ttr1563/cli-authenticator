@@ -97,6 +97,9 @@ summary:hover span:first-child { color: var(--accent); }
 .guide-steps article + article { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
 .guide-steps h3 { font-size: 1.15rem; }
 .guide-steps p { margin-top: .45rem; }
+.command-example { margin-top: .8rem; }
+.command-example figcaption { padding: .45rem .85rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .88rem; }
+.command-example samp { font: inherit; }
 .guide-steps dl { margin-top: .55rem; }
 .guide-steps dl div { display: grid; grid-template-columns: minmax(7.5rem, .3fr) 1fr; gap: .4rem .9rem; padding: .35rem 0; }
 .guide-steps dt { font-weight: 650; }

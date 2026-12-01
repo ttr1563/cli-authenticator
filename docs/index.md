@@ -142,9 +142,31 @@ sh install.sh
             <div><dt><code>otp import</code></dt><dd>設定用QRをカメラで読み取ります。PNG・JPEG画像は <code>otp import setup.png</code> のように指定します。</dd></div>
           </dl>
         </article>
-        <article>
-          <h3>コードを表示する</h3>
-          <p><code>otp list</code> で登録IDを確認し、<code>otp show 1</code> のように指定します。表示したコードをサービスの確認欄に入力します。OSの時刻自動同期を有効にしてください。</p>
+        <article id="show-code">
+          <h3>一覧から選んでコードを表示する</h3>
+          <p><code>otp list</code> は、この端末で現在のユーザーが登録した全アカウントをID順に表示します。表示するのは、各行の先頭の登録ID、サービス名（登録がある場合）、アカウント名だけです。</p>
+          <p>ワンタイムコードを見るには <code>otp show ID</code> を使います。IDの指定は必須です。たとえば下の一覧で <code>work@example.invalid</code> のコードを見る場合は <code>otp show 2</code> を実行します。</p>
+          <figure class="snippet command-example">
+            <figcaption>実行例</figcaption>
+            <pre tabindex="0"><samp>$ otp list
+1  Example / dev@example.invalid
+2  Example / work@example.invalid
+
+$ otp show 2
+420381  (18s remaining)</samp></pre>
+          </figure>
+          <p><code>otp show 2</code> はID 2のコード（登録設定に応じて6桁または8桁）と、切り替わるまでの残り秒数を1回表示して終了します。時間が切れたら同じコマンドをもう一度実行します。コードが合わない場合は、端末の時刻自動同期を確認してください。</p>
+        </article>
+        <article id="commands">
+          <h3>コマンド一覧</h3>
+          <dl>
+            <div><dt><code>otp add</code></dt><dd>セットアップキーや登録リンクで1件登録します。キーを使う場合はアカウント名を入力し、サービス名は任意で設定します。</dd></div>
+            <div><dt><code>otp import</code></dt><dd>カメラでQRを読み取ります。カメラの既定番号は0です。別のカメラは <code>otp import --camera 1</code>、画像ファイルは <code>otp import setup.png</code> のように指定します。</dd></div>
+            <div><dt><code>otp list</code></dt><dd>登録済みの全アカウントのIDと名前を確認します。</dd></div>
+            <div><dt><code>otp show ID</code></dt><dd>指定した1件の現在のワンタイムコードを表示します。</dd></div>
+            <div><dt><code>otp remove ID</code></dt><dd>指定した1件をこの端末から削除します。確認メッセージが出たら、同じIDを入力します。</dd></div>
+            <div><dt><code>otp --help</code></dt><dd>利用できるコマンドを表示します。詳細は <code>otp import --help</code> のように、調べたいコマンド名に続けて指定します。</dd></div>
+          </dl>
         </article>
         <article id="import">
           <h3>Google Authenticatorから移行する</h3>
