@@ -21,7 +21,7 @@ function Download-VerifiedFile {
 # For a pre-publication run, substitute only the transport of the final ZIP.
 function Invoke-WebRequest {
     param([string]$Uri, [string]$OutFile, [int]$TimeoutSec, [switch]$UseBasicParsing)
-    if ($env:WINDOWS_CANDIDATE_URL -and $Uri -ceq $candidateAsset) {
+    if ($candidateZip -and $Uri -ceq $candidateAsset) {
         Copy-Item -LiteralPath $candidateZip -Destination $OutFile
     } else {
         Microsoft.PowerShell.Utility\Invoke-WebRequest -Uri $Uri -OutFile $OutFile -TimeoutSec $TimeoutSec -UseBasicParsing
@@ -67,7 +67,11 @@ try {
     $candidateAsset = [regex]::Match($installerText, '\$archiveUrl = ''([^'']+)''').Groups[1].Value
     $expectedHash = [regex]::Match($installerText, '\$expectedHash = ''([0-9a-f]{64})''').Groups[1].Value
     if (-not $version -or -not $candidateAsset -or -not $expectedHash) { throw 'Installer metadata is missing.' }
-    if ($env:WINDOWS_CANDIDATE_URL) {
+    $candidateZip = $env:RELEASE_CANDIDATE_FILE
+    if ($candidateZip -and (Get-FileHash -LiteralPath $candidateZip -Algorithm SHA256).Hash -ine $expectedHash) {
+        throw 'Draft release asset failed SHA-256 verification.'
+    }
+    if (-not $candidateZip -and $env:WINDOWS_CANDIDATE_URL) {
         $candidateZip = Join-Path $tempRoot 'candidate.zip'
         Download-VerifiedFile $env:WINDOWS_CANDIDATE_URL $candidateZip $expectedHash
     }
