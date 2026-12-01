@@ -49,13 +49,14 @@ permalink: /
             <div class="demo-picker" tabindex="-1">
               <div class="demo-title">CLI Authenticator</div>
               <label class="demo-search">Search: <input type="search" aria-label="デモのアカウントを検索" maxlength="64" autocomplete="off" spellcheck="false" disabled></label>
-              <div class="terminal-result"><span>Code:</span> <strong>420381</strong> <span id="demo-time">(18s remaining)</span></div>
+              <div class="terminal-result"><span>Code:</span> <strong>420381</strong> <span id="demo-time">(18s remaining)</span> <button class="demo-copy" type="button" aria-label="サンプルコードをコピー" hidden>[Copy]</button></div>
               <div class="demo-accounts" role="group" aria-label="デモのアカウント">
                 <button type="button" aria-pressed="true" disabled>Example / dev@example.invalid</button>
                 <button type="button" aria-pressed="false" disabled>Example / work@example.invalid</button>
                 <p class="demo-empty" hidden>No matching accounts.</p>
               </div>
-              <div class="demo-keys">Up/Down Select <span>/ Search</span> <span>q Quit</span></div>
+              <div class="demo-keys">Up/Down <span>/ Search</span> <span class="demo-copy-key" hidden>c Copy</span> <span>q Quit</span></div>
+              <div class="demo-detail" role="status">Home/End &nbsp; PgUp/PgDn</div>
             </div>
             <button class="demo-reopen" type="button" hidden>もう一度開く</button>
           </div>
@@ -116,9 +117,9 @@ sh install.sh
             <div class="snippet">
               <button class="copy" type="button" hidden>コピー</button>
               <pre tabindex="0"><code>sudo dnf install \
-  "https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/cli-authenticator-1.4.0-1.$(uname -m).rpm"</code></pre>
+  "https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-1.5.0-1.$(uname -m).rpm"</code></pre>
             </div>
-            <p><code>yum</code> を使う環境では <code>dnf</code> を置き換えます。RPM署名を必須にしている環境では、<a href="#shell">シェルインストーラー</a>を使います。<a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/RPM-SHA256SUMS.txt">RPMのSHA-256</a></p>
+            <p><code>yum</code> を使う環境では <code>dnf</code> を置き換えます。RPM署名を必須にしている環境では、<a href="#shell">シェルインストーラー</a>を使います。<a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/RPM-SHA256SUMS.txt">RPMのSHA-256</a></p>
           </div>
         </details>
         <p class="visually-hidden" id="copy-status" role="status"></p>
@@ -142,6 +143,7 @@ sh install.sh
         <article id="show-code">
           <h3>一覧から選んでコードを表示する</h3>
           <p><code>otp</code> を引数なしで起動して解除すると、上下キーでアカウントを選べます。選んだ1件のコードと残り時間が自動で更新されます。<code>/</code> で検索し、Enterで一覧に戻ります。<code>q</code> で終了します。</p>
+          <p>Home／Endで一覧の先頭・末尾へ移動し、Page Up／Page Downで1ページずつ移動します。デスクトップでクリップボードが利用できる場合は、<code>c</code> または <code>[Copy]</code> で選択中のコードをコピーします。LinuxではWaylandの <code>wl-copy</code> またはX11の <code>xclip</code> を使います。SSHでは画面のコードを確認できます。</p>
           <p><code>otp list</code> は、この端末で現在のユーザーが登録した全アカウントをID順に表示します。表示するのは、各行の先頭の登録ID、サービス名（登録がある場合）、アカウント名だけです。</p>
           <p>ワンタイムコードを見るには <code>otp show ID</code> を使います。IDの指定は必須です。たとえば下の一覧で <code>work@example.invalid</code> のコードを見る場合は <code>otp show 2</code> を実行します。</p>
           <figure class="snippet command-example">
@@ -184,26 +186,26 @@ $ otp show 2
         <dl class="downloads">
           <div>
             <dt>Windows <small>10 / 11</small></dt>
-            <dd><a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/cli-authenticator-windows-x64.zip">x64 ZIP</a></dd>
+            <dd><a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-windows-x64.zip">x64 ZIP</a></dd>
           </div>
           <div>
             <dt>macOS <small>11以降</small></dt>
             <dd>
-              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/cli-authenticator-macos-apple-silicon.tar.gz">Appleシリコン</a>
-              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/cli-authenticator-macos-intel.tar.gz">Intel</a>
+              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-macos-apple-silicon.tar.gz">Appleシリコン</a>
+              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-macos-intel.tar.gz">Intel</a>
             </dd>
           </div>
           <div>
             <dt>Linux <small>glibc 2.28以降</small></dt>
             <dd>
-              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/cli-authenticator-linux-x64.tar.gz">x64</a>
-              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/cli-authenticator-linux-arm64.tar.gz">ARM64</a>
+              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-linux-x64.tar.gz">x64</a>
+              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-linux-arm64.tar.gz">ARM64</a>
             </dd>
           </div>
         </dl>
         <p class="release-links">
-          <a href="https://github.com/ttr1563/cli-authenticator/releases/tag/v1.4.0">リリースノート</a>
-          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/SHA256SUMS.txt">SHA-256</a>
+          <a href="https://github.com/ttr1563/cli-authenticator/releases/tag/v1.5.0">リリースノート</a>
+          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/SHA256SUMS.txt">SHA-256</a>
         </p>
       </div>
     </section>

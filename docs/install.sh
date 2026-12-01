@@ -6,20 +6,20 @@ fail() {
   exit 1
 }
 
-version=1.4.0
+version=1.5.0
 case "$(uname -s):$(uname -m)" in
   Darwin:arm64)
     platform=macos-apple-silicon
-    checksum=4572e8abe7a4ef856cd965741b603d8996c25833a0bd1ffef1c411735d82f898 ;;
+    checksum=9bb96126dfd44385afd0b46ba3b1557fdb60c4893493ed8ef578ead0456a6e37 ;;
   Darwin:x86_64)
     platform=macos-intel
-    checksum=32dd978b11bc6c53a11e437d593765f421d1466f6323226a2ca3b41c23945184 ;;
+    checksum=c0376c94ee6f08c5f81914c97cddacbf8a6c1bd9f66321a8ac62f1761bc344c4 ;;
   Linux:x86_64)
     platform=linux-x64
-    checksum=48b2eb480d79c927aba030809e3c94ef0ca1ecf63734b82864e955d1ba23b4ce ;;
+    checksum=6ded75213a03925a187ce246ceb842c0326579a0a50a61364c56d575eb1bd392 ;;
   Linux:aarch64|Linux:arm64)
     platform=linux-arm64
-    checksum=95dfc28744854e3c1621383fa83c48fec70ef5d0213d63b287281fe0f339995c ;;
+    checksum=950387403527a828b6632ddbcdd7991ba39b2b26acd2bbe69aa60a1d17be9b5a ;;
   *) fail 'Use the OS-specific download at https://ttr1563.github.io/cli-authenticator/.' ;;
 esac
 

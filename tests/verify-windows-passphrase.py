@@ -21,6 +21,7 @@ import zipimport
 
 from PIL import Image
 from pywintypes import error as DPAPIError
+import win32clipboard
 import win32crypt
 import zxingcpp
 
@@ -135,6 +136,16 @@ def verify_encrypted(db):
     raise AssertionError("DPAPI opened the record without its passphrase-derived input")
 
 
+def read_clipboard():
+    win32clipboard.OpenClipboard()
+    try:
+        exclusion = win32clipboard.RegisterClipboardFormat("ExcludeClipboardContentFromMonitorProcessing")
+        assert win32clipboard.IsClipboardFormatAvailable(exclusion), "Clipboard history exclusion is missing"
+        return win32clipboard.GetClipboardData(win32clipboard.CF_UNICODETEXT).encode("ascii")
+    finally:
+        win32clipboard.CloseClipboard()
+
+
 def verify_camera(archive):
     sys.path.insert(0, str(archive))
     import portable_camera
@@ -202,6 +213,7 @@ def main():
         assert bundle.testzip() is None and "__main__.pyc" in bundle.namelist()
         assert not any(name.endswith(".py") for name in bundle.namelist())
         assert "otp_tui.pyc" in bundle.namelist()
+        assert "otp_clipboard.pyc" in bundle.namelist()
     password = "Windows解除テスト " + secrets.token_hex(10)
     incorrect = "Incorrect fixture " + secrets.token_hex(10)
     db = Path(os.environ["LOCALAPPDATA"]) / "AuthenticatorCLI" / "accounts.db"
@@ -252,10 +264,14 @@ def main():
     captured = console([], [(PROMPT, password)], interaction=exercise_picker)
     assert captured.count(PROMPT) == 1 and db.read_bytes() == before
     print(f"PASS: {mode} terminal picker unlock, search, arrows, TOTP rollover and quit")
+    if mode == "fresh":
+        console([], [(PROMPT, password)], interaction=lambda read, send: exercise_clipboard(read, send, read_clipboard))
+        assert db.read_bytes() == before
+        print("PASS: Windows native clipboard from keyboard and mouse, with history exclusion")
 
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from verify_tui import COLUMNS, ROWS, exercise_picker, fixture_links, prepare_emulator
+    from verify_tui import COLUMNS, ROWS, exercise_clipboard, exercise_picker, fixture_links, prepare_emulator
 
     main()

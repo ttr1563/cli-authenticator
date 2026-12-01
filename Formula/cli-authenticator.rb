@@ -1,30 +1,30 @@
 class CliAuthenticator < Formula
   desc "Generate time-based two-factor authentication codes from your terminal"
   homepage "https://ttr1563.github.io/cli-authenticator/"
-  version "1.4.0"
+  version "1.5.0"
   license "MIT"
 
   on_macos do
     on_arm do
-      url "https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/cli-authenticator-macos-apple-silicon.tar.gz"
-      sha256 "4572e8abe7a4ef856cd965741b603d8996c25833a0bd1ffef1c411735d82f898"
+      url "https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-macos-apple-silicon.tar.gz"
+      sha256 "9bb96126dfd44385afd0b46ba3b1557fdb60c4893493ed8ef578ead0456a6e37"
     end
 
     on_intel do
-      url "https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/cli-authenticator-macos-intel.tar.gz"
-      sha256 "32dd978b11bc6c53a11e437d593765f421d1466f6323226a2ca3b41c23945184"
+      url "https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-macos-intel.tar.gz"
+      sha256 "c0376c94ee6f08c5f81914c97cddacbf8a6c1bd9f66321a8ac62f1761bc344c4"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/cli-authenticator-linux-arm64.tar.gz"
-      sha256 "95dfc28744854e3c1621383fa83c48fec70ef5d0213d63b287281fe0f339995c"
+      url "https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-linux-arm64.tar.gz"
+      sha256 "950387403527a828b6632ddbcdd7991ba39b2b26acd2bbe69aa60a1d17be9b5a"
     end
 
     on_intel do
-      url "https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/cli-authenticator-linux-x64.tar.gz"
-      sha256 "48b2eb480d79c927aba030809e3c94ef0ca1ecf63734b82864e955d1ba23b4ce"
+      url "https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-linux-x64.tar.gz"
+      sha256 "6ded75213a03925a187ce246ceb842c0326579a0a50a61364c56d575eb1bd392"
     end
   end
 
