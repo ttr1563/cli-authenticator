@@ -16,6 +16,7 @@ from threading import Thread
 import time
 from unittest.mock import patch
 from urllib.parse import urlsplit
+from zipfile import ZipFile
 import zipimport
 
 from PIL import Image
@@ -27,6 +28,7 @@ SECRET = b"Synthetic-TOTP-fixture"
 ACCOUNT = "account@example.invalid"
 ISSUER = "CLI Authenticator Test"
 PROMPT = b"Vault passphrase: "
+SETUP = b"Setup key or otpauth://totp link: "
 CREATE = b"Create a vault passphrase: "
 CONFIRM = b"Confirm the vault passphrase: "
 TERMINAL_ESCAPE = re.compile(rb"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*\x07)")
@@ -72,7 +74,8 @@ def console(args, prompts=(), status=0):
         visible = TERMINAL_ESCAPE.sub(b"", output)
         assert next_prompt is None and not process.isalive(), f"Console timeout during {args[0]}"
         assert process.exitstatus == status, (args[0], process.exitstatus)
-        assert all(answer.encode("utf-8") not in visible for _, answer in prompts), "Input was echoed"
+        assert all(answer.encode("utf-8") not in visible for label, answer in prompts
+                   if label in (PROMPT, CREATE, CONFIRM, SETUP)), "Secret input was echoed"
         return visible
     finally:
         if process.isalive():
@@ -102,9 +105,9 @@ def expected_code(step):
     return f"{value % 1_000_000:06}".encode()
 
 
-def verify_code(password):
+def verify_code(password, account_id="1"):
     start = int(time.time()) // 30
-    output = console(["show", "1"], [(PROMPT, password)])
+    output = console(["show", account_id], [(PROMPT, password)])
     end = int(time.time()) // 30
     match = re.search(rb"\b([0-9]{6})  \([0-9]+s remaining\)", output)
     assert match and match[1] in {expected_code(step) for step in range(start, end + 1)}, "TOTP mismatch"
@@ -186,6 +189,9 @@ def main():
     mode, installed, dependency, qr = sys.argv[1:]
     sys.path.insert(0, dependency)
     archive = Path(installed) / "otp.pyz"
+    with ZipFile(archive) as bundle:
+        assert bundle.testzip() is None and "__main__.pyc" in bundle.namelist()
+        assert not any(name.endswith(".py") for name in bundle.namelist())
     password = "Windows解除テスト " + secrets.token_hex(10)
     incorrect = "Incorrect fixture " + secrets.token_hex(10)
     db = Path(os.environ["LOCALAPPDATA"]) / "AuthenticatorCLI" / "accounts.db"
@@ -193,6 +199,21 @@ def main():
         create_qr(archive, Path(qr))
         assert b"Imported 1" in console(["import", qr], [(CREATE, password), (CONFIRM, password)])
         verify_camera(archive)
+        key = base64.b32encode(SECRET).decode().rstrip("=")
+        manual = console(["add"], [
+            (PROMPT, password), (SETUP, key),
+            (b"Account name: ", "manual@example.invalid"), (b"Service name (optional): ", ISSUER),
+        ])
+        assert b"Imported 1" in manual
+        link = f"otpauth://totp/Fixture:qr@example.invalid?secret={key}&issuer=Fixture"
+        setup_qr = Path(qr).with_name("standard.png")
+        barcode = zxingcpp.create_barcode(link.encode(), zxingcpp.BarcodeFormat.QRCode)
+        Image.fromarray(zxingcpp.write_barcode_to_image(barcode, scale=5)).save(setup_qr)
+        assert b"Imported 1" in console(["import", str(setup_qr)], [(PROMPT, password)])
+        assert b"already registered 1" in console(["add"], [(PROMPT, password), (SETUP, link)])
+        verify_code(password, "2")
+        verify_code(password, "3")
+        print("PASS: standard setup key, standard QR image and hidden setup link on Windows")
     else:
         previous = db.read_bytes()
         invalid = console(["list"], [(CREATE, password), (CONFIRM, incorrect)], status=1)
