@@ -1,0 +1,55 @@
+name: Windows passphrase verification
+
+on:
+  pull_request:
+    branches: [develop]
+    types: [opened, synchronize]
+    paths:
+      - '.github/workflows/windows-passphrase-verification.yml'
+      - 'tests/verify-windows-passphrase.py'
+      - 'tests/fixtures/windows-passphrase-preview.pyz'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Verify packaged app using Windows DPAPI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $testRoot = Join-Path $env:RUNNER_TEMP 'cli-authenticator-verification'
+          $null = New-Item -ItemType Directory -Path $testRoot
+          try {
+            $archive = Join-Path $testRoot 'released-windows.zip'
+            $url = 'https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.0/cli-authenticator-windows-x64.zip'
+            Invoke-WebRequest -Uri $url -OutFile $archive
+            $releasedHash = '2c50effe773be45a003d8825e83290138d29c936ea1944a86887770f635cbb2a'
+            if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ine $releasedHash) {
+              throw 'Released Windows ZIP checksum mismatch'
+            }
+            $candidate = Join-Path $env:GITHUB_WORKSPACE 'tests/fixtures/windows-passphrase-preview.pyz'
+            $candidateHash = '81615d90ada8c92b22ef98ca2bb9b5f3682ea47871e5df69a0214a03a7faea26'
+            if ((Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash -ine $candidateHash) {
+              throw 'Candidate application checksum mismatch'
+            }
+            Expand-Archive -LiteralPath $archive -DestinationPath $testRoot
+            $app = Join-Path $testRoot 'cli-authenticator'
+            $baseline = Join-Path $testRoot 'released-otp.pyz'
+            Move-Item -LiteralPath (Join-Path $app 'otp.pyz') -Destination $baseline
+            Copy-Item -LiteralPath $candidate -Destination (Join-Path $app 'otp.pyz')
+            & (Join-Path $app 'otp.cmd') --help
+            if ($LASTEXITCODE -ne 0) { throw 'Windows launcher failed' }
+            $harness = Join-Path $env:GITHUB_WORKSPACE 'tests/verify-windows-passphrase.py'
+            & (Join-Path $app 'runtime/python.exe') -I -B $harness $baseline (Join-Path $app 'otp.pyz')
+            if ($LASTEXITCODE -ne 0) { throw 'Windows DPAPI verification failed' }
+          } finally {
+            Remove-Item -LiteralPath $testRoot -Recurse -Force
+          }
