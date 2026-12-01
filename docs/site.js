@@ -19,15 +19,10 @@ const demoAccounts = [...picker.querySelectorAll(".demo-accounts button")];
 const demoEmpty = picker.querySelector(".demo-empty");
 const demoCode = picker.querySelector("strong");
 const demoTime = document.getElementById("demo-time");
-const demoCopy = picker.querySelector(".demo-copy");
-const demoDetail = picker.querySelector(".demo-detail");
 const demoReopen = document.querySelector(".demo-reopen");
-const copyAvailable = Boolean(navigator.clipboard?.writeText);
-const demoNavigation = demoDetail.textContent;
 const exampleCodes = [["420381", "051872"], ["768204", "319504"]];
 let demoStart = performance.now() - 12000;
 let selected = demoAccounts[0];
-let copyNotice;
 
 function updateDemoCode() {
   if (!selected) {
@@ -43,7 +38,6 @@ function updateDemoCode() {
 function selectDemoAccount(account) {
   selected = account;
   demoEmpty.hidden = Boolean(account);
-  demoCopy.disabled = !account;
   for (const row of demoAccounts) row.setAttribute("aria-pressed", row === account);
   updateDemoCode();
 }
@@ -54,24 +48,6 @@ function filterDemoAccounts() {
   selectDemoAccount(demoAccounts.find(account => !account.hidden));
 }
 
-async function copyDemoCode() {
-  if (!selected) return;
-  updateDemoCode();
-  try {
-    await navigator.clipboard.writeText(demoCode.textContent);
-    demoDetail.textContent = "Code copied.";
-  } catch {
-    demoDetail.textContent = "Clipboard copy failed.";
-  }
-  window.clearTimeout(copyNotice);
-  copyNotice = window.setTimeout(() => { demoDetail.textContent = demoNavigation; }, 2500);
-}
-
-if (copyAvailable) {
-  demoCopy.hidden = false;
-  picker.querySelector(".demo-copy-key").hidden = false;
-  demoCopy.addEventListener("click", copyDemoCode);
-}
 demoSearch.disabled = false;
 demoSearch.addEventListener("input", filterDemoAccounts);
 for (const account of demoAccounts) {
@@ -86,12 +62,6 @@ picker.addEventListener("keydown", event => {
     const visible = demoAccounts.filter(account => !account.hidden);
     const next = visible.indexOf(selected) + (event.key === "ArrowUp" ? -1 : 1);
     (visible[next] || selected || picker).focus();
-  } else if (!searching && ["Home", "End", "PageUp", "PageDown"].includes(event.key)) {
-    const visible = demoAccounts.filter(account => !account.hidden);
-    const first = event.key === "Home" || event.key === "PageUp";
-    (visible[first ? 0 : visible.length - 1] || picker).focus();
-  } else if (!searching && event.key === "c" && copyAvailable) {
-    copyDemoCode();
   } else if (!searching && event.key === "/") {
     demoSearch.focus();
   } else if (searching && (event.key === "Enter" || event.key === "Escape")) {

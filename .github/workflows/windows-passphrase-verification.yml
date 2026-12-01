@@ -69,11 +69,6 @@ jobs:
           DRAFT_RELEASE_URLS: ${{ secrets.DRAFT_RELEASE_URLS }}
           RELEASE_TARGET: ${{ matrix.target }}
         run: bash tests/fetch-draft-release.sh "$RELEASE_TARGET"
-      - name: Install Linux clipboard test tools
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -qy --no-install-recommends xvfb xauth xclip sway wl-clipboard
       - name: Test the bundled runtime and shell installer
         env:
           RELEASE_TARGET: ${{ matrix.target }}
@@ -82,8 +77,4 @@ jobs:
           VERIFY_HOMEBREW: "true"
         run: |
           python3 packaging/release-pins.py check
-          if [ "$RUNNER_OS" = Linux ]; then
-            xvfb-run -a python3 tests/verify-unix-release.py
-          else
-            python3 tests/verify-unix-release.py
-          fi
+          python3 tests/verify-unix-release.py

@@ -63,7 +63,6 @@ button { font: inherit; }
 .demo-search input { flex: 1; min-width: 0; padding: 0 .2em; border: 0; border-bottom: 1px solid #616274; background: transparent; color: inherit; font: inherit; }
 .terminal-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .55em; margin: .5rem 0 .65rem; color: #d3d4df; }
 .terminal-result strong { color: #fff; font-size: 1.45em; letter-spacing: .06em; }
-.demo-copy { padding: 0 .2em; border: 0; background: transparent; color: #d9dbff; text-decoration: underline; }
 .demo-accounts { min-height: 4.5em; }
 .demo-accounts button, .demo-reopen { padding: .3em .45em; border: 0; border-radius: 2px; background: transparent; color: inherit; font: inherit; text-align: left; }
 .demo-accounts button { display: block; width: 100%; overflow-wrap: anywhere; }
@@ -76,7 +75,6 @@ button { font: inherit; }
 .demo-accounts button[aria-pressed="true"]::before { visibility: visible; }
 .demo :focus-visible { outline: 2px solid #aab3fb; outline-offset: 2px; }
 .demo-keys { display: flex; flex-wrap: wrap; gap: .1em 1em; margin-top: .75rem; color: #d3d4df; font-size: .9em; }
-.demo-detail { color: #d3d4df; font-size: .9em; }
 .terminal figcaption { margin-top: .5rem; color: var(--muted); font-size: .83rem; }
 
 .docs-section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.25fr); gap: clamp(1.2rem, 5vw, 4.1rem); padding: clamp(2.3rem, 5vw, 4rem) 0; border-top: 1px solid var(--line); }

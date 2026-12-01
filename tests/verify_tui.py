@@ -50,11 +50,13 @@ def expected_code(secret, step):
     return f"{value % 1000000:06}".encode()
 
 
-def terminal_screen(read):
+def exercise_picker(read, send):
     from pyte import ByteStream, Screen
 
     screen = Screen(COLUMNS, ROWS)
     stream = ByteStream(screen)
+    code = rb"Code:\s+(\d{6})\s+\(([1-7])s remaining\)"
+
     def expect(pattern):
         while not (match := re.search(pattern, "\n".join(screen.display).encode())):
             try:
@@ -65,12 +67,6 @@ def terminal_screen(read):
             stream.feed(data)
         return match
 
-    return screen, expect
-
-
-def exercise_picker(read, send):
-    _, expect = terminal_screen(read)
-    code = rb"Code:\s+(\d{6})\s+\(([1-7])s remaining\)"
     expect(rb"CLI Authenticator")
     send("/PICKER-Q")
     expect(rb"> " + ALPHA)
@@ -97,37 +93,4 @@ def exercise_picker(read, send):
     send("\r")
     send("\x1b")
     expect(rb"> [^\n]*@example\.invalid")
-    send("q")
-
-
-def exercise_clipboard(read, send, read_clipboard):
-    screen, expect = terminal_screen(read)
-
-    def assert_paste(secret):
-        step = int(time.time()) // PERIOD
-        current_codes = {expected_code(secret, value) for value in (step - 1, step)}
-        assert read_clipboard() in current_codes, "Clipboard does not contain the selected account's code"
-
-    expect(rb"\[Copy\]")
-    send("/PICKER-Q")
-    expect(rb"> " + ALPHA)
-    send("\r\x1b[F")
-    expect(rb"> " + BETA)
-    send("\x1b[5~")
-    expect(rb"> " + ALPHA)
-    send("\x1b[6~")
-    expect(rb"> " + BETA)
-    send("c")
-    expect(rb"Code copied\.")
-    assert_paste(OTHER_SECRET)
-    expect(rb"Home/End")
-    send("\x1b[H")
-    expect(rb"> " + ALPHA)
-    row, column = next(
-        (index + 1, line.index("[Copy]") + 2)
-        for index, line in enumerate(screen.display) if "[Copy]" in line
-    )
-    send(f"\x1b[<0;{column};{row}M\x1b[<0;{column};{row}m")
-    expect(rb"Code copied\.")
-    assert_paste(SECRET)
     send("q")
