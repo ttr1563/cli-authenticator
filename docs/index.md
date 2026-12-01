@@ -137,7 +137,7 @@ permalink: /
     <section class="hero" aria-labelledby="intro">
       <div>
         <h1 id="intro"><span>認証コードを、</span><span>ターミナルで。</span></h1>
-        <p>Windows、macOS、Linuxで2段階認証用のワンタイムコード（TOTP）を生成します。30秒ごとに切り替わるコードを、残り時間と一緒にオフラインで確認できます。</p>
+        <p>Windows、macOS、Linuxで2段階認証用のワンタイムコード（TOTP）を登録・表示します。サービスのセットアップキーや設定用QRから登録して、残り時間と一緒にオフラインで確認できます。</p>
         <a class="primary" href="#download">OS別ダウンロード <span aria-hidden="true">↓</span></a>
       </div>
       <figure class="terminal">
@@ -175,25 +175,24 @@ permalink: /
         <div class="platform">
           <h3>Windows</h3>
           <p>Windows 10 / 11</p>
-          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.2.0/cli-authenticator-windows-x64.zip" aria-label="Windows x64 ZIPをダウンロード">x64 · ZIP <span aria-hidden="true">↓</span></a>
+          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.3.0/cli-authenticator-windows-x64.zip" aria-label="Windows x64 ZIPをダウンロード">x64 · ZIP <span aria-hidden="true">↓</span></a>
         </div>
         <div class="platform">
           <h3>macOS</h3>
           <p>macOS 11以降</p>
-          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.0/cli-authenticator-macos-apple-silicon.tar.gz" aria-label="macOS Appleシリコン版をダウンロード">Appleシリコン <span aria-hidden="true">↓</span></a>
-          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.0/cli-authenticator-macos-intel.tar.gz" aria-label="macOS Intel版をダウンロード">Intel <span aria-hidden="true">↓</span></a>
+          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.3.0/cli-authenticator-macos-apple-silicon.tar.gz" aria-label="macOS Appleシリコン版をダウンロード">Appleシリコン <span aria-hidden="true">↓</span></a>
+          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.3.0/cli-authenticator-macos-intel.tar.gz" aria-label="macOS Intel版をダウンロード">Intel <span aria-hidden="true">↓</span></a>
         </div>
         <div class="platform">
           <h3>Linux</h3>
           <p>glibc 2.28以降</p>
-          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.0/cli-authenticator-linux-x64.tar.gz" aria-label="Linux x64版をダウンロード">x64 <span aria-hidden="true">↓</span></a>
-          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.0/cli-authenticator-linux-arm64.tar.gz" aria-label="Linux ARM64版をダウンロード">ARM64 <span aria-hidden="true">↓</span></a>
+          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.3.0/cli-authenticator-linux-x64.tar.gz" aria-label="Linux x64版をダウンロード">x64 <span aria-hidden="true">↓</span></a>
+          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.3.0/cli-authenticator-linux-arm64.tar.gz" aria-label="Linux ARM64版をダウンロード">ARM64 <span aria-hidden="true">↓</span></a>
         </div>
       </div>
       <div class="links">
-        <a href="https://github.com/ttr1563/cli-authenticator/releases/tag/v1.1.0">macOS・Linuxの配布ファイル一覧</a>
-        <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.0/SHA256SUMS.txt">macOS・LinuxのSHA-256</a>
-        <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.2.0/SHA256SUMS.txt">WindowsのSHA-256</a>
+        <a href="https://github.com/ttr1563/cli-authenticator/releases/tag/v1.3.0">配布ファイル一覧</a>
+        <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.3.0/SHA256SUMS.txt">SHA-256</a>
       </div>
     </section>
 
@@ -210,7 +209,7 @@ permalink: /
     &amp; $installer
 }
 otp --help</code></pre>
-          <p>旧版から更新した場合は、同じWindowsユーザーで <code>otp list</code> を実行して解除用パスフレーズを設定します。登録済みのアカウントとIDが引き継がれます。</p>
+          <p>登録済みのアカウントとIDは更新後も引き継がれます。Windowsで解除用パスフレーズを設定していない場合は、更新後の初回操作で設定します。</p>
           <p class="official">端末の実行ポリシーでスクリプトの起動が制限されている場合は、<a href="#download">Windows版ZIP</a>を使えます。</p>
         </article>
         <article class="guide">
@@ -224,8 +223,8 @@ brew install ttr1563/cli-authenticator/cli-authenticator</code></pre>
           <h3>dnf / yum</h3>
           <p>RPMに対応したLinuxでは、端末のアーキテクチャに合うパッケージを直接インストールできます。</p>
           <pre class="command"><code>sudo dnf install \
-  "https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.2/cli-authenticator-1.1.0-1.$(uname -m).rpm"</code></pre>
-          <p class="official">yumを使う環境では <code>dnf</code> を <code>yum</code> に替えます。RPM署名を必須にしている環境では、シェルインストーラーを利用できます。 <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.2/RPM-SHA256SUMS.txt">RPMのSHA-256</a></p>
+  "https://github.com/ttr1563/cli-authenticator/releases/download/v1.3.0/cli-authenticator-1.3.0-1.$(uname -m).rpm"</code></pre>
+          <p class="official">yumを使う環境では <code>dnf</code> を <code>yum</code> に替えます。RPM署名を必須にしている環境では、シェルインストーラーを利用できます。 <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.3.0/RPM-SHA256SUMS.txt">RPMのSHA-256</a></p>
         </article>
         <article class="guide">
           <h3>シェルインストーラー</h3>
@@ -251,6 +250,16 @@ otp show 1</code></pre>
           <pre class="command" aria-label="Windowsのコマンド"><code>otp.cmd list
 otp.cmd show 1</code></pre>
           <p class="official">PowerShellでは <code>.\otp.cmd</code> を使います。OSの時刻自動同期を有効にしてください。</p>
+        </article>
+        <article class="guide" id="register">
+          <h3>サービスの2段階認証を登録する</h3>
+          <p>サービスの2段階認証設定を開き、セットアップキー、登録リンク、設定用QRのいずれかを用意します。</p>
+          <ul>
+            <li>キーや <code>otpauth://totp</code> リンクは <code>otp add</code> を実行し、非表示の入力欄に入力します。</li>
+            <li>設定用QRは <code>otp import</code> でカメラから読み取ります。PCに表示中のQRは、<code>otp import setup.png</code> のように画像からも読み取れます。</li>
+            <li><code>otp list</code> でIDを確認し、<code>otp show 1</code> などで表示したコードをサービスの確認欄に入力します。</li>
+          </ul>
+          <p class="official">初回に解除用パスフレーズを設定します。Windowsでは15文字以上です。</p>
         </article>
         <article class="guide" id="import">
           <h3>Google Authenticatorから登録を取り込む</h3>

@@ -1,4 +1,4 @@
-name: Windows installer verification
+name: Portable release verification
 
 on:
   pull_request:
@@ -6,7 +6,11 @@ on:
     types: [opened, synchronize]
     paths:
       - 'docs/install.ps1'
+      - 'docs/install.sh'
+      - 'Formula/**'
+      - 'packaging/**'
       - '.github/workflows/windows-passphrase-verification.yml'
+      - 'tests/verify-*-release.py'
       - 'tests/verify-windows-*'
   workflow_dispatch:
 
@@ -14,10 +18,10 @@ permissions:
   contents: read
 
 jobs:
-  verify:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+  windows:
+    if: github.event_name == 'workflow_dispatch' || (github.head_ref != 'main' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: windows-2025
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -28,3 +32,34 @@ jobs:
           WINDOWS_CANDIDATE_URL: ${{ github.event_name == 'pull_request' && vars.WINDOWS_RELEASE_CANDIDATE_URL || '' }}
           WINDOWS_VERIFY_PUBLISHED: ${{ github.event_name == 'workflow_dispatch' }}
         run: .\tests\verify-windows-installer.ps1
+
+  unix:
+    if: github.event_name == 'workflow_dispatch' || (github.head_ref != 'main' && github.event.pull_request.head.repo.full_name == github.repository)
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - target: linux-x64
+            runner: ubuntu-24.04
+          - target: linux-arm64
+            runner: ubuntu-24.04-arm
+          - target: macos-apple-silicon
+            runner: macos-15
+          - target: macos-intel
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Test the bundled runtime and shell installer
+        env:
+          RELEASE_TARGET: ${{ matrix.target }}
+          RELEASE_CANDIDATE_BASE: ${{ github.event_name == 'pull_request' && vars.RELEASE_CANDIDATE_BASE || '' }}
+          VERIFY_PUBLISHED: ${{ github.event_name == 'workflow_dispatch' }}
+          VERIFY_HOMEBREW: "true"
+        run: |
+          python3 packaging/release-pins.py check
+          python3 tests/verify-unix-release.py
