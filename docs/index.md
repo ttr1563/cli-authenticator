@@ -175,7 +175,7 @@ permalink: /
         <div class="platform">
           <h3>Windows</h3>
           <p>Windows 10 / 11</p>
-          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.0/cli-authenticator-windows-x64.zip" aria-label="Windows x64 ZIPをダウンロード">x64 · ZIP <span aria-hidden="true">↓</span></a>
+          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.2.0/cli-authenticator-windows-x64.zip" aria-label="Windows x64 ZIPをダウンロード">x64 · ZIP <span aria-hidden="true">↓</span></a>
         </div>
         <div class="platform">
           <h3>macOS</h3>
@@ -191,8 +191,9 @@ permalink: /
         </div>
       </div>
       <div class="links">
-        <a href="https://github.com/ttr1563/cli-authenticator/releases/tag/v1.1.0">v1.1.0の配布ファイル一覧</a>
-        <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.0/SHA256SUMS.txt">SHA-256の一覧</a>
+        <a href="https://github.com/ttr1563/cli-authenticator/releases/tag/v1.1.0">macOS・Linuxの配布ファイル一覧</a>
+        <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.0/SHA256SUMS.txt">macOS・LinuxのSHA-256</a>
+        <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.2.0/SHA256SUMS.txt">WindowsのSHA-256</a>
       </div>
     </section>
 
@@ -209,6 +210,7 @@ permalink: /
     &amp; $installer
 }
 otp --help</code></pre>
+          <p>旧版から更新した場合は、同じWindowsユーザーで <code>otp list</code> を実行して解除用パスフレーズを設定します。登録済みのアカウントとIDが引き継がれます。</p>
           <p class="official">端末の実行ポリシーでスクリプトの起動が制限されている場合は、<a href="#download">Windows版ZIP</a>を使えます。</p>
         </article>
         <article class="guide">
@@ -253,9 +255,9 @@ otp.cmd show 1</code></pre>
         <article class="guide" id="import">
           <h3>Google Authenticatorから登録を取り込む</h3>
           <ol>
-            <li><code>otp import</code> を実行します。アーカイブから起動する場合は <code>otp.cmd import</code>（Windows）または <code>./otp import</code>（macOS・Linux）を使います。</li>
+            <li><code>otp import</code> を実行します。アーカイブから起動する場合は <code>otp.cmd import</code>（Windows）または <code>./otp import</code>（macOS・Linux）を使います。初回は解除用パスフレーズを設定します。Windowsでは15文字以上が必要です。</li>
             <li>ブラウザーで「カメラを開始」を押し、スマホの移行QRを向けます。複数枚ある場合は順に読み取ります。</li>
-            <li>ターミナルに戻って登録結果を確認します。macOS・Linuxでは初回にパスフレーズを設定します。</li>
+            <li>取り込み後、ターミナルに表示される登録結果を確認します。</li>
           </ol>
           <details>
             <summary>画像から取り込む場合</summary>
@@ -267,7 +269,7 @@ otp.cmd show 1</code></pre>
     </section>
 
     <footer class="footer">
-      <p>登録情報は端末内で保存します。WindowsではDPAPIで、macOS・Linuxではパスフレーズで暗号化します。別の端末で使う場合は、その端末で移行QRを取り込んでください。</p>
+      <p>登録情報は端末内で暗号化します。WindowsではWindowsユーザーと解除用パスフレーズで保護します。macOS・Linuxではパスフレーズで保護します。別の端末では、移行QRを取り込んでください。</p>
     </footer>
   </main>
 </body>

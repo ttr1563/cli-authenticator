@@ -72,9 +72,9 @@ function Confirm-OtpLaunch {
 function Install-PortableOtp {
     param([string]$Root)
 
-    $version = '1.1.0'
-    $archiveUrl = 'https://github.com/ttr1563/cli-authenticator/releases/download/v1.1.0/cli-authenticator-windows-x64.zip'
-    $expectedHash = '2c50effe773be45a003d8825e83290138d29c936ea1944a86887770f635cbb2a'
+    $version = '1.2.0'
+    $archiveUrl = 'https://github.com/ttr1563/cli-authenticator/releases/download/v1.2.0/cli-authenticator-windows-x64.zip'
+    $expectedHash = 'cad163a9c96493c363e67604f537b1758c77b0f864825f49a5ef554d1287191e'
     $destination = Join-Path $Root $version
     $bin = Join-Path $Root 'bin'
     $shim = Join-Path $bin 'otp.cmd'

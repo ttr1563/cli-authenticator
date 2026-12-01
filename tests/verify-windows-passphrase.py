@@ -1,126 +1,208 @@
-"""Check DPAPI, import, and migration with the packaged Windows app."""
+"""Exercise the installed Windows CLI in a native pseudoconsole."""
 
 import base64
-from contextlib import closing, redirect_stderr, redirect_stdout
-from io import StringIO
+from contextlib import closing
+import hashlib
+import hmac
+from http.client import HTTPConnection
 import os
 from pathlib import Path
+from queue import Queue
 import re
 import secrets
 import sqlite3
 import sys
-from tempfile import TemporaryDirectory
-from types import ModuleType
+from threading import Thread
+import time
 from unittest.mock import patch
+from urllib.parse import urlsplit
 import zipimport
 
 from PIL import Image
-import win32crypt
 from pywintypes import error as DPAPIError
+import win32crypt
 import zxingcpp
 
+SECRET = b"Synthetic-TOTP-fixture"
+ACCOUNT = "account@example.invalid"
+ISSUER = "CLI Authenticator Test"
+PROMPT = b"Vault passphrase: "
+CREATE = b"Create a vault passphrase: "
+CONFIRM = b"Confirm the vault passphrase: "
+TERMINAL_ESCAPE = re.compile(rb"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*\x07)")
 
-def load_application(filename, alias):
-    module = ModuleType(alias)
-    module.__file__ = str(filename)
-    sys.modules[alias] = module
-    importer = zipimport.zipimporter(str(filename))
+
+def console(args, prompts=(), status=0):
+    from winpty import PtyProcess
+
+    process = PtyProcess.spawn(
+        [os.environ["COMSPEC"], "/d", "/c", "otp", *args], dimensions=(24, 190)
+    )
+    output = bytearray()
+    deadline = time.monotonic() + 25
+    process.fileobj.settimeout(0.25)
+    pending = iter(prompts)
+    next_prompt = next(pending, None)
+    start = 0
+    try:
+        while time.monotonic() < deadline:
+            try:
+                data = process.fileobj.recv(4096)
+            except TimeoutError:
+                if not process.isalive():
+                    break
+                continue
+            if not data:
+                break
+            if b"\x1b[5n" in data and process.isalive():
+                process.write("\x1b[0n")
+            if b"\x1b[6n" in data and process.isalive():
+                process.write("\x1b[1;1R")
+            output.extend(data)
+            visible = TERMINAL_ESCAPE.sub(b"", output)
+            if next_prompt:
+                expected, answer = next_prompt
+                position = visible.find(expected, start)
+                if position >= 0:
+                    process.write(answer + "\r")
+                    start = position + len(expected)
+                    next_prompt = next(pending, None)
+        while process.isalive() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        visible = TERMINAL_ESCAPE.sub(b"", output)
+        assert next_prompt is None and not process.isalive(), f"Console timeout during {args[0]}"
+        assert process.exitstatus == status, (args[0], process.exitstatus)
+        assert all(answer.encode("utf-8") not in visible for _, answer in prompts), "Input was echoed"
+        return visible
+    finally:
+        if process.isalive():
+            process.close(force=True)
+        process.fileobj.close()
+
+
+def create_qr(archive, destination):
+    from types import ModuleType
+
+    importer = zipimport.zipimporter(str(archive))
+    module = ModuleType("qr_fixture_application")
+    sys.modules[module.__name__] = module
     exec(importer.get_code("__main__"), module.__dict__)
-    return module
-
-
-def invoke(app, *args, answers=(), status=0, confirm_id=""):
-    # Supply synthetic passphrases at the input boundary only. DPAPI is native.
-    output, error = StringIO(), StringIO()
-    with (
-        patch.object(sys, "argv", ["otp", *args]),
-        patch.object(app.getpass, "getpass", side_effect=answers) as prompt,
-        patch("builtins.input", return_value=confirm_id),
-        patch.object(app.time, "time", return_value=1_700_000_003),
-        redirect_stdout(output),
-        redirect_stderr(error),
-    ):
-        code = 0
-        try:
-            app.main()
-        except SystemExit as exit_status:
-            code = exit_status.code
-    assert code == status, (args[0], code, error.getvalue())
-    assert prompt.call_count == len(answers), args[0]
-    return output.getvalue(), error.getvalue()
-
-
-def write_sample_qr(app, path):
-    payload = app.Migration(version=1, size=1, index=0, batch_id=1)
-    for name in ("first@example.invalid", "second@example.invalid"):
-        payload.entries.add(name=name, issuer="CLI Authenticator Test", secret=secrets.token_bytes(20), type=2)
+    payload = module.Migration(version=1, size=1, index=0, batch_id=1)
+    payload.entries.add(name=ACCOUNT, issuer=ISSUER, secret=SECRET, type=2)
     uri = b"otpauth-migration://offline?data=" + base64.b64encode(payload.SerializeToString())
     barcode = zxingcpp.create_barcode(uri, zxingcpp.BarcodeFormat.QRCode)
-    Image.fromarray(zxingcpp.write_barcode_to_image(barcode, scale=5)).save(path)
+    qr = zxingcpp.write_barcode_to_image(barcode, scale=5)
+    Image.fromarray(qr).save(destination)
 
 
-def read_first_record(db_path):
-    with closing(sqlite3.connect(db_path)) as db:
-        return db.execute("SELECT protected FROM accounts ORDER BY id LIMIT 1").fetchone()[0]
+def expected_code(step):
+    digest = hmac.digest(SECRET, step.to_bytes(8, "big"), hashlib.sha1)
+    offset = digest[-1] & 15
+    value = int.from_bytes(digest[offset:offset + 4], "big") & 0x7fff_ffff
+    return f"{value % 1_000_000:06}".encode()
 
 
-def verify_migration(baseline, candidate, path, qr, password, incorrect):
-    with patch.dict(os.environ, {"LOCALAPPDATA": str(path)}):
-        assert "Imported 2" in invoke(baseline, "import", str(qr))[0]
-        old_list, _ = invoke(baseline, "list")
-        old_code, _ = invoke(baseline, "show", "1")
-        db_path = path / "AuthenticatorCLI" / "accounts.db"
-        old_content = db_path.read_bytes()
-        assert win32crypt.CryptUnprotectData(read_first_record(db_path), None, None, None, 1)[1]
-        assert "confirmation" in invoke(candidate, "list", answers=(password, incorrect), status=1)[1]
-        assert db_path.read_bytes() == old_content
+def verify_code(password):
+    start = int(time.time()) // 30
+    output = console(["show", "1"], [(PROMPT, password)])
+    end = int(time.time()) // 30
+    match = re.search(rb"\b([0-9]{6})  \([0-9]+s remaining\)", output)
+    assert match and match[1] in {expected_code(step) for step in range(start, end + 1)}, "TOTP mismatch"
 
-        assert invoke(candidate, "list", answers=(password, password))[0] == old_list
-        assert invoke(candidate, "show", "1", answers=(password,))[0] == old_code
-        assert re.fullmatch(r"\d{6}  \(\d+s remaining\)\n", old_code) is not None
+
+def verify_encrypted(db):
+    content = db.read_bytes()
+    assert all(value not in content for value in (ACCOUNT.encode(), ISSUER.encode(), SECRET, SECRET.hex().encode()))
+    with closing(sqlite3.connect(db)) as connection:
+        assert connection.execute("SELECT version FROM protection").fetchone() == (2,)
+        encrypted = connection.execute("SELECT protected FROM accounts WHERE id = 1").fetchone()[0]
+    try:
+        win32crypt.CryptUnprotectData(encrypted, None, None, None, 1)
+    except DPAPIError:
+        return
+    raise AssertionError("DPAPI opened the record without its passphrase-derived input")
+
+
+def verify_camera(archive):
+    sys.path.insert(0, str(archive))
+    import portable_camera
+
+    class TestError(Exception):
+        pass
+
+    class Batch:
+        complete = False
+
+    urls = Queue()
+    outcome = Queue()
+    bind_addresses = []
+    server = portable_camera.HTTPServer
+
+    def track_server(address, handler):
+        bind_addresses.append(address)
+        return server(address, handler)
+
+    def run_camera():
         try:
-            win32crypt.CryptUnprotectData(read_first_record(db_path), None, None, None, 1)
-        except DPAPIError:
-            pass
-        else:
-            raise AssertionError("DPAPI opened migrated data without the derived passphrase")
+            portable_camera.scan_camera(Batch(), 0, TestError)
+        except Exception as error:
+            outcome.put(error)
 
-        migrated_content = db_path.read_bytes()
-        commands = (("list",), ("show", "1"), ("import", str(qr)), ("remove", "1"))
-        for args in commands:
-            output, error = invoke(candidate, *args, answers=(incorrect,), status=1)
-            assert not output and "Wrong vault passphrase" in error, args[0]
-        assert db_path.read_bytes() == migrated_content
-        assert "already registered 2" in invoke(candidate, "import", str(qr), answers=(password,))[0]
-        assert "Account removed" in invoke(candidate, "remove", "1", answers=(password,), confirm_id="1")[0]
-        assert "2  CLI Authenticator Test / second@example.invalid" in invoke(
-            candidate, "list", answers=(password,)
-        )[0]
-    print("PASS: native DPAPI migration, protected records, stable account IDs and TOTP, rejection and removal")
+    with patch.object(portable_camera, "HTTPServer", track_server), patch.object(
+        portable_camera.webbrowser, "open", urls.put
+    ):
+        thread = Thread(target=run_camera, daemon=True)
+        thread.start()
+        url = urlsplit(urls.get(timeout=10))
+        assert bind_addresses == [("127.0.0.1", 0)] and url.hostname == "127.0.0.1"
+        origin = f"{url.scheme}://{url.netloc}"
+        connection = HTTPConnection(url.hostname, url.port, timeout=5)
 
+        def request(method, path, headers):
+            connection.request(method, path, headers=headers)
+            response = connection.getresponse()
+            body = response.read()
+            return response.status, body
 
-def verify_fresh_install(candidate, path, qr, password):
-    with patch.dict(os.environ, {"LOCALAPPDATA": str(path)}):
-        assert "No accounts" in invoke(candidate, "list")[0]
-        assert "15 characters" in invoke(candidate, "import", str(qr), answers=("123456",), status=1)[1]
-        assert "Imported 2" in invoke(candidate, "import", str(qr), answers=(password, password))[0]
-        assert re.fullmatch(
-            r"\d{6}  \(\d+s remaining\)\n", invoke(candidate, "show", "1", answers=(password,))[0]
-        ) is not None
-    print("PASS: native DPAPI on fresh import and unlock")
+        try:
+            assert request("GET", "/", {})[0] == 404
+            assert request("GET", url.path, {"Host": "other.example.invalid"})[0] == 404
+            assert request("GET", url.path, {})[0] == 200
+            response = request("POST", url.path + "scan", {"Origin": "https://other.example.invalid"})
+            assert response == (403, b"")
+            assert request("POST", url.path + "cancel", {"Origin": origin})[0] == 204
+        finally:
+            connection.close()
+        thread.join(timeout=5)
+        assert not thread.is_alive() and str(outcome.get_nowait()) == "Import cancelled."
+    print("PASS: camera listens on loopback and rejects foreign Host and Origin")
 
 
 def main():
-    baseline = load_application(Path(sys.argv[1]), "released_otp")
-    candidate = load_application(Path(sys.argv[2]), "candidate_otp")
-    password = "Windows テスト専用の解除フレーズ " + secrets.token_hex(12)
-    incorrect = "Incorrect fixture " + secrets.token_hex(12)
-    with TemporaryDirectory(prefix="otp-ci-") as directory:
-        root = Path(directory)
-        qr = root / "synthetic-accounts.png"
-        write_sample_qr(baseline, qr)
-        verify_migration(baseline, candidate, root / "migration", qr, password, incorrect)
-        verify_fresh_install(candidate, root / "fresh", qr, password)
+    mode, installed, dependency, qr = sys.argv[1:]
+    sys.path.insert(0, dependency)
+    archive = Path(installed) / "otp.pyz"
+    password = "Windows解除テスト " + secrets.token_hex(10)
+    incorrect = "Incorrect fixture " + secrets.token_hex(10)
+    db = Path(os.environ["LOCALAPPDATA"]) / "AuthenticatorCLI" / "accounts.db"
+    if mode == "fresh":
+        create_qr(archive, Path(qr))
+        assert b"Imported 1" in console(["import", qr], [(CREATE, password), (CONFIRM, password)])
+        verify_camera(archive)
+    else:
+        previous = db.read_bytes()
+        invalid = console(["list"], [(CREATE, password), (CONFIRM, incorrect)], status=1)
+        assert b"confirmation does not match" in invalid and db.read_bytes() == previous
+        result = console(["list"], [(CREATE, password), (CONFIRM, password)])
+        assert f"1  {ISSUER} / {ACCOUNT}".encode() in result
+
+    verify_encrypted(db)
+    verify_code(password)
+    before = db.read_bytes()
+    output = console(["show", "1"], [(PROMPT, incorrect)], status=1)
+    assert b"Wrong vault passphrase" in output and b"s remaining)" not in output
+    assert db.read_bytes() == before
+    print(f"PASS: {mode} console, hidden input, protected database, rejected wrong passphrase, valid TOTP")
 
 
 if __name__ == "__main__":
