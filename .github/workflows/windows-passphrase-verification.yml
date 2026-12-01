@@ -29,11 +29,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Fetch the draft Windows archive
-        if: github.event_name == 'pull_request' && vars.DRAFT_RELEASE_ASSETS != ''
+        if: github.event_name == 'pull_request' && github.head_ref == vars.DRAFT_RELEASE_BRANCH
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
-          DRAFT_RELEASE_ASSETS: ${{ vars.DRAFT_RELEASE_ASSETS }}
+          DRAFT_RELEASE_URLS: ${{ secrets.DRAFT_RELEASE_URLS }}
         run: bash tests/fetch-draft-release.sh windows-x64
       - name: Test PowerShell installation and Windows console
         shell: powershell
@@ -64,11 +63,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Fetch the draft Unix archive
-        if: github.event_name == 'pull_request' && vars.DRAFT_RELEASE_ASSETS != ''
+        if: github.event_name == 'pull_request' && github.head_ref == vars.DRAFT_RELEASE_BRANCH
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
-          DRAFT_RELEASE_ASSETS: ${{ vars.DRAFT_RELEASE_ASSETS }}
+          DRAFT_RELEASE_URLS: ${{ secrets.DRAFT_RELEASE_URLS }}
           RELEASE_TARGET: ${{ matrix.target }}
         run: bash tests/fetch-draft-release.sh "$RELEASE_TARGET"
       - name: Test the bundled runtime and shell installer
