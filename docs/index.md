@@ -40,29 +40,26 @@ permalink: /
       </div>
 
       <figure class="terminal">
-        <fieldset class="demo">
-          <legend class="visually-hidden">操作デモ</legend>
-          <input class="visually-hidden" type="radio" id="demo-show" name="demo" checked>
-          <input class="visually-hidden" type="radio" id="demo-list" name="demo">
+        <div class="demo" aria-label="対話画面の操作デモ" role="group">
           <div class="terminal-bar">
-            <span>実行例</span>
-            <div class="demo-options">
-              <label for="demo-show">otp show</label>
-              <label for="demo-list">otp list</label>
-            </div>
+            <code>$ otp</code>
+            <span>操作デモ</span>
           </div>
           <div class="terminal-screen">
-            <div class="demo-show">
-              <div class="prompt"><span aria-hidden="true">$ </span><code>otp show 1</code></div>
-              <div class="terminal-result"><strong>420381</strong><span>(18s remaining)</span></div>
+            <div class="demo-picker" tabindex="-1">
+              <div class="demo-title">CLI Authenticator</div>
+              <label class="demo-search">Search: <input type="search" aria-label="デモのアカウントを検索" maxlength="64" autocomplete="off" spellcheck="false" disabled></label>
+              <div class="terminal-result"><span>Code:</span> <strong>420381</strong> <span id="demo-time">(18s remaining)</span></div>
+              <div class="demo-accounts" role="group" aria-label="デモのアカウント">
+                <button type="button" aria-pressed="true" disabled>Example / dev@example.invalid</button>
+                <button type="button" aria-pressed="false" disabled>Example / work@example.invalid</button>
+                <p class="demo-empty" hidden>No matching accounts.</p>
+              </div>
+              <div class="demo-keys">Up/Down Select <span>/ Search</span> <span>q Quit</span></div>
             </div>
-            <div class="demo-list">
-              <div class="prompt"><span aria-hidden="true">$ </span><code>otp list</code></div>
-              <pre>1  Example / dev@example.com
-2  Example / work@example.com</pre>
-            </div>
+            <button class="demo-reopen" type="button" hidden>もう一度開く</button>
           </div>
-        </fieldset>
+        </div>
         <figcaption>架空のアカウントを使った操作デモです。</figcaption>
       </figure>
     </section>
@@ -119,9 +116,9 @@ sh install.sh
             <div class="snippet">
               <button class="copy" type="button" hidden>コピー</button>
               <pre tabindex="0"><code>sudo dnf install \
-  "https://github.com/ttr1563/cli-authenticator/releases/download/v1.3.0/cli-authenticator-1.3.0-1.$(uname -m).rpm"</code></pre>
+  "https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/cli-authenticator-1.4.0-1.$(uname -m).rpm"</code></pre>
             </div>
-            <p><code>yum</code> を使う環境では <code>dnf</code> を置き換えます。RPM署名を必須にしている環境では、<a href="#shell">シェルインストーラー</a>を使います。<a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.3.0/RPM-SHA256SUMS.txt">RPMのSHA-256</a></p>
+            <p><code>yum</code> を使う環境では <code>dnf</code> を置き換えます。RPM署名を必須にしている環境では、<a href="#shell">シェルインストーラー</a>を使います。<a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/RPM-SHA256SUMS.txt">RPMのSHA-256</a></p>
           </div>
         </details>
         <p class="visually-hidden" id="copy-status" role="status"></p>
@@ -144,6 +141,7 @@ sh install.sh
         </article>
         <article id="show-code">
           <h3>一覧から選んでコードを表示する</h3>
+          <p><code>otp</code> を引数なしで起動して解除すると、上下キーでアカウントを選べます。選んだ1件のコードと残り時間が自動で更新されます。<code>/</code> で検索し、Enterで一覧に戻ります。<code>q</code> で終了します。</p>
           <p><code>otp list</code> は、この端末で現在のユーザーが登録した全アカウントをID順に表示します。表示するのは、各行の先頭の登録ID、サービス名（登録がある場合）、アカウント名だけです。</p>
           <p>ワンタイムコードを見るには <code>otp show ID</code> を使います。IDの指定は必須です。たとえば下の一覧で <code>work@example.invalid</code> のコードを見る場合は <code>otp show 2</code> を実行します。</p>
           <figure class="snippet command-example">
@@ -160,6 +158,7 @@ $ otp show 2
         <article id="commands">
           <h3>コマンド一覧</h3>
           <dl>
+            <div><dt><code>otp</code></dt><dd>対話画面を開き、選んだアカウントのコードを自動更新します。</dd></div>
             <div><dt><code>otp add</code></dt><dd>セットアップキーや登録リンクで1件登録します。キーを使う場合はアカウント名を入力し、サービス名は任意で設定します。</dd></div>
             <div><dt><code>otp import</code></dt><dd>カメラでQRを読み取ります。カメラの既定番号は0です。別のカメラは <code>otp import --camera 1</code>、画像ファイルは <code>otp import setup.png</code> のように指定します。</dd></div>
             <div><dt><code>otp list</code></dt><dd>登録済みの全アカウントのIDと名前を確認します。</dd></div>
@@ -185,26 +184,26 @@ $ otp show 2
         <dl class="downloads">
           <div>
             <dt>Windows <small>10 / 11</small></dt>
-            <dd><a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.3.0/cli-authenticator-windows-x64.zip">x64 ZIP</a></dd>
+            <dd><a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/cli-authenticator-windows-x64.zip">x64 ZIP</a></dd>
           </div>
           <div>
             <dt>macOS <small>11以降</small></dt>
             <dd>
-              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.3.0/cli-authenticator-macos-apple-silicon.tar.gz">Appleシリコン</a>
-              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.3.0/cli-authenticator-macos-intel.tar.gz">Intel</a>
+              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/cli-authenticator-macos-apple-silicon.tar.gz">Appleシリコン</a>
+              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/cli-authenticator-macos-intel.tar.gz">Intel</a>
             </dd>
           </div>
           <div>
             <dt>Linux <small>glibc 2.28以降</small></dt>
             <dd>
-              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.3.0/cli-authenticator-linux-x64.tar.gz">x64</a>
-              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.3.0/cli-authenticator-linux-arm64.tar.gz">ARM64</a>
+              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/cli-authenticator-linux-x64.tar.gz">x64</a>
+              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/cli-authenticator-linux-arm64.tar.gz">ARM64</a>
             </dd>
           </div>
         </dl>
         <p class="release-links">
-          <a href="https://github.com/ttr1563/cli-authenticator/releases/tag/v1.3.0">リリースノート</a>
-          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.3.0/SHA256SUMS.txt">SHA-256</a>
+          <a href="https://github.com/ttr1563/cli-authenticator/releases/tag/v1.4.0">リリースノート</a>
+          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.4.0/SHA256SUMS.txt">SHA-256</a>
         </p>
       </div>
     </section>
