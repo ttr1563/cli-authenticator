@@ -1,0 +1,214 @@
+"""Verify the packaged CLI and installation on a native Unix runner."""
+
+import base64
+import hashlib
+from io import BytesIO
+import json
+import os
+from pathlib import Path
+import pty
+import re
+import select
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import time
+import urllib.request
+import zipfile
+
+ROOT = Path(__file__).resolve().parent.parent
+GUIDE = "https://ttr1563.github.io/cli-authenticator/"
+RELEASES = "https://github.com/ttr1563/cli-authenticator/releases/download/"
+PASSPHRASE = b"synthetic test login phrase"
+SECRET = b"Synthetic Unix release fixture"
+KEY = base64.b32encode(SECRET).rstrip(b"=")
+LINK = b"otpauth://totp/Fixture%3Aqr%40example.invalid?issuer=Fixture&period=60&digits=8&algorithm=SHA256&secret=" + KEY
+SETUP = b"Setup key or otpauth://totp link: "
+VAULT = b"Vault passphrase: "
+PROMPTS = [(VAULT, PASSPHRASE)]
+SHA256 = re.compile(r"^[a-f0-9]{64}$")
+
+
+def download(url, destination, expected=None):
+    with urllib.request.urlopen(url, timeout=60) as response, destination.open("wb") as output:
+        shutil.copyfileobj(response, output)
+    if expected:
+        assert SHA256.fullmatch(expected) and hashlib.sha256(destination.read_bytes()).hexdigest() == expected
+
+
+def terminal(launcher, args, answers, environment, status=0):
+    pid, descriptor = pty.fork()
+    if pid == 0:
+        os.execve(launcher, [str(launcher), *args], environment)
+    output = BytesIO()
+    deadline = time.monotonic() + 30
+
+    def read():
+        remaining = deadline - time.monotonic()
+        assert remaining > 0 and select.select([descriptor], [], [], remaining)[0], f"Timed out: {args[0]}"
+        try:
+            return os.read(descriptor, 4096)
+        except OSError:
+            return b""
+
+    try:
+        for prompt, answer in answers:
+            part = bytearray()
+            while prompt not in part:
+                data = read()
+                assert data, f"Missing prompt for {args[0]}: {prompt!r}"
+                part.extend(data)
+            output.write(part)
+            os.write(descriptor, answer + b"\n")
+        while data := read():
+            output.write(data)
+        _, exit_status = os.waitpid(pid, 0)
+        assert os.waitstatus_to_exitcode(exit_status) == status, f"Unexpected exit status: {args[0]}"
+        result = output.getvalue()
+        assert all(value not in result for value in (PASSPHRASE, KEY, LINK)), "Secret appeared in output"
+        return result
+    finally:
+        os.close(descriptor)
+
+
+def qr_fixtures(directory, archived_app):
+    # This subprocess runs with the same interpreter and wheels installed for users.
+    import sys
+    from types import ModuleType
+    import zipimport
+
+    from PIL import Image
+    import zxingcpp
+
+    def write(value, name):
+        barcode = zxingcpp.create_barcode(value, zxingcpp.BarcodeFormat.QRCode)
+        Image.fromarray(zxingcpp.write_barcode_to_image(barcode, scale=4)).save(directory / name)
+
+    write(LINK, "setup.png")
+    app = ModuleType("test_fixture_app")
+    sys.modules[app.__name__] = app
+    exec(zipimport.zipimporter(str(archived_app)).get_code("__main__"), app.__dict__)
+    for index in range(2):
+        payload = app.Migration(version=1, size=2, index=index, batch_id=124)
+        payload.entries.add(name=f"migration-{index}", issuer="Fixture", secret=SECRET, type=2)
+        write(b"otpauth-migration://offline?data=" + base64.b64encode(payload.SerializeToString()), f"page-{index}.png")
+
+
+def verify_cli(launcher, installed, scratch, environment, target):
+    app = installed / "otp.pyz"
+    bundled = installed / "runtime/bin/python3.12"
+    with zipfile.ZipFile(app) as bundle:
+        assert "__main__.pyc" in bundle.namelist() and not any(name.endswith(".py") for name in bundle.namelist())
+        assert bundle.testzip() is None
+    subprocess.run([bundled, "-I", "-B", __file__, "--fixtures", scratch, app], check=True, env=environment)
+    assert b"No accounts" in terminal(launcher, ["list"], [], environment)
+    create = [(b"Create a vault passphrase: ", PASSPHRASE), (b"Confirm the vault passphrase: ", PASSPHRASE)]
+    add = [(SETUP, KEY), (b"Account name: ", b"manual@example.invalid"), (b"Service name (optional): ", b"Fixture")]
+    assert b"Imported 1" in terminal(launcher, ["add"], create + add, environment)
+    assert b"Imported 1" in terminal(launcher, ["import", str(scratch / "setup.png")], PROMPTS, environment)
+    assert b"already registered 1" in terminal(launcher, ["add"], PROMPTS + [(SETUP, LINK)], environment)
+    first_page = str(scratch / "page-0.png")
+    assert b"Export is incomplete" in terminal(launcher, ["import", first_page], PROMPTS, environment, status=1)
+    assert b"Imported 2" in terminal(launcher, ["import", first_page, str(scratch / "page-1.png")], PROMPTS, environment)
+    assert b"2  Fixture / qr@example.invalid" in terminal(launcher, ["list"], PROMPTS, environment)
+    assert re.search(rb"\b\d{6}  \(\d+s remaining\)", terminal(launcher, ["show", "1"], PROMPTS, environment))
+    assert re.search(rb"\b\d{8}  \(\d+s remaining\)", terminal(launcher, ["show", "2"], PROMPTS, environment))
+    assert b"Wrong vault passphrase" in terminal(
+        launcher, ["show", "1"], [(VAULT, b"wrong synthetic passphrase")], environment, status=1
+    )
+    user_dir = Path(environment["HOME"])
+    db = (
+        user_dir / "Library/Application Support/AuthenticatorCLI/accounts.db"
+        if target.startswith("macos-") else Path(environment["XDG_DATA_HOME"]) / "authenticator-cli/accounts.db"
+    )
+    content = db.read_bytes()
+    assert all(value not in content for value in (SECRET, SECRET.hex().encode(), b"manual@example.invalid"))
+    assert not db.stat().st_mode & 0o077 and not db.parent.stat().st_mode & 0o077
+
+
+def candidate_transport(scratch, remote, artifact, environment):
+    bin_dir = scratch / "transport"
+    bin_dir.mkdir()
+    proxy = bin_dir / "curl"
+    proxy.write_text(
+        "#!/bin/sh\n"
+        "destination=\nexpected=false\n"
+        "for item do\n"
+        "  if [ \"$destination\" = next ]; then destination=$item; fi\n"
+        "  if [ \"$item\" = --output ]; then destination=next; fi\n"
+        "  if [ \"$item\" = \"$ARTIFACT_URL\" ]; then expected=true; fi\n"
+        "done\n"
+        "if $expected && [ -n \"$destination\" ]; then cp \"$ARTIFACT_FILE\" \"$destination\"; exit; fi\n"
+        "exec \"$REAL_CURL\" \"$@\"\n",
+        encoding="utf-8",
+    )
+    proxy.chmod(0o700)
+    return dict(environment, PATH=f"{bin_dir}:{environment['PATH']}",
+                REAL_CURL=shutil.which("curl"), ARTIFACT_URL=remote, ARTIFACT_FILE=str(artifact))
+
+
+def verify_homebrew(target, candidate, remote, artifact, scratch):
+    if not target.startswith("macos-") or os.environ.get("VERIFY_HOMEBREW") != "true":
+        return
+    env = dict(os.environ, HOMEBREW_NO_AUTO_UPDATE="1", HOMEBREW_NO_ANALYTICS="1")
+    brew_repo = Path(subprocess.check_output(["brew", "--repository"], text=True, env=env).strip())
+    tap = brew_repo / "Library/Taps/ttr1563/homebrew-release-verification"
+    formula = tap / "Formula/cli-authenticator.rb"
+    subprocess.run(["brew", "tap-new", "--no-git", "ttr1563/release-verification"], check=True, env=env)
+    formula.parent.mkdir(parents=True, exist_ok=True)
+    name = "ttr1563/release-verification/cli-authenticator"
+    try:
+        text = (ROOT / "Formula/cli-authenticator.rb").read_text(encoding="utf-8")
+        if candidate:
+            text = text.replace(remote, artifact.as_uri())
+        formula.write_text(text, encoding="utf-8")
+        subprocess.run(["brew", "install", "--formula", name], check=True, env=env, cwd=scratch)
+        subprocess.run(["brew", "test", name], check=True, env=env, cwd=scratch)
+    finally:
+        subprocess.run(["brew", "uninstall", "--formula", name], check=False, env=env, cwd=scratch)
+        shutil.rmtree(tap)
+    print(f"PASS: {target} Homebrew formula")
+
+
+def main():
+    target = os.environ["RELEASE_TARGET"]
+    expected_architecture = {"linux-x64": "x86_64", "linux-arm64": "aarch64",
+                             "macos-apple-silicon": "arm64", "macos-intel": "x86_64"}
+    assert os.uname().machine == expected_architecture[target]
+    manifest = json.loads((ROOT / "packaging/release-assets.json").read_text(encoding="utf-8"))
+    version = manifest["version"]
+    asset = manifest["assets"][target]
+    candidate = os.environ.get("RELEASE_CANDIDATE_BASE")
+    published = os.environ.get("VERIFY_PUBLISHED") == "true"
+    remote = f"{RELEASES}v{version}/{asset['file']}"
+
+    with TemporaryDirectory(prefix="otp release ") as directory:
+        scratch = Path(directory)
+        user_dir = scratch / "test home"
+        user_dir.mkdir()
+        environment = dict(os.environ, HOME=str(user_dir), XDG_DATA_HOME=str(scratch / "data"))
+        archive = scratch / asset["file"]
+        download(f"{candidate}/{asset['file']}" if candidate else remote, archive, asset["sha256"])
+        installer = ROOT / "docs/install.sh"
+        if published:
+            installer = scratch / "published.sh"
+            download(GUIDE + "install.sh", installer)
+            assert installer.read_bytes() == (ROOT / "docs/install.sh").read_bytes()
+        if candidate:
+            environment = candidate_transport(scratch, remote, archive, environment)
+        for _ in range(2):
+            subprocess.run(["sh", str(installer)], env=environment, check=True, cwd=scratch)
+        installed = user_dir / ".local/opt/cli-authenticator" / version
+        launcher = user_dir / ".local/bin/otp"
+        assert (installed / ".archive-sha256").read_text().strip() == asset["sha256"]
+        verify_cli(launcher, installed, scratch, environment, target)
+        verify_homebrew(target, candidate, remote, archive, scratch)
+    print(f"PASS: {target} bundled runtime, setup key, QR, URI, Google migration and encrypted vault")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--fixtures":
+        qr_fixtures(Path(sys.argv[2]), Path(sys.argv[3]))
+    else:
+        main()
