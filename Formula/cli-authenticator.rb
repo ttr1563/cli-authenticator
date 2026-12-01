@@ -1,3 +1,5 @@
+require "tmpdir"
+
 class CliAuthenticator < Formula
   desc "Generate time-based two-factor authentication codes from your terminal"
   homepage "https://ttr1563.github.io/cli-authenticator/"
@@ -29,12 +31,33 @@ class CliAuthenticator < Formula
   end
 
   def install
-    libexec.install "otp", "otp.pyz", "runtime"
+    libexec.install "otp", "otp.pyz"
+    if OS.mac?
+      # Let Homebrew finish its Mach-O relocation before unpacking the portable runtime.
+      system "tar", "-cf", libexec/"runtime.tar", "runtime"
+    else
+      libexec.install "runtime"
+    end
     pkgshare.install "LICENSE", "LICENSE-jsQR.txt"
     bin.write_exec_script libexec/"otp"
   end
 
+  def post_install
+    archive = libexec/"runtime.tar"
+    return unless archive.file?
+
+    unless (libexec/"runtime").directory?
+      Dir.mktmpdir(".runtime-", libexec.to_s) do |staging|
+        system "tar", "-xf", archive, "-C", staging
+        mv Pathname(staging)/"runtime", libexec/"runtime"
+      end
+    end
+    archive.unlink
+  end
+
   test do
     assert_match "usage: otp", shell_output("#{bin}/otp --help")
+    system libexec/"runtime/bin/python3.12", "-I", "-B", "-c",
+           "from Crypto.Cipher import AES; from PIL import Image; import zxingcpp"
   end
 end
