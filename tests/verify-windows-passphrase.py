@@ -34,11 +34,12 @@ CONFIRM = b"Confirm the vault passphrase: "
 TERMINAL_ESCAPE = re.compile(rb"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*\x07)")
 
 
-def console(args, prompts=(), status=0):
+def console(args, prompts=(), status=0, interaction=None):
     from winpty import PtyProcess
 
+    description = " ".join(args) or "account picker"
     process = PtyProcess.spawn(
-        [os.environ["COMSPEC"], "/d", "/c", "otp", *args], dimensions=(24, 190)
+        [os.environ["COMSPEC"], "/d", "/c", "otp", *args], dimensions=(ROWS, COLUMNS)
     )
     output = bytearray()
     deadline = time.monotonic() + 25
@@ -46,21 +47,27 @@ def console(args, prompts=(), status=0):
     pending = iter(prompts)
     next_prompt = next(pending, None)
     start = 0
-    try:
+
+    def read():
         while time.monotonic() < deadline:
             try:
                 data = process.fileobj.recv(4096)
             except TimeoutError:
                 if not process.isalive():
-                    break
+                    return b""
                 continue
             if not data:
-                break
+                return b""
             if b"\x1b[5n" in data and process.isalive():
                 process.write("\x1b[0n")
             if b"\x1b[6n" in data and process.isalive():
                 process.write("\x1b[1;1R")
             output.extend(data)
+            return data
+        raise AssertionError(f"Console timeout during {description}")
+
+    try:
+        while read():
             visible = TERMINAL_ESCAPE.sub(b"", output)
             if next_prompt:
                 expected, answer = next_prompt
@@ -69,11 +76,13 @@ def console(args, prompts=(), status=0):
                     process.write(answer + "\r")
                     start = position + len(expected)
                     next_prompt = next(pending, None)
+                    if not next_prompt and interaction:
+                        interaction(read, process.write)
         while process.isalive() and time.monotonic() < deadline:
             time.sleep(0.05)
         visible = TERMINAL_ESCAPE.sub(b"", output)
-        assert next_prompt is None and not process.isalive(), f"Console timeout during {args[0]}"
-        assert process.exitstatus == status, (args[0], process.exitstatus)
+        assert next_prompt is None and not process.isalive(), f"Console timeout during {description}"
+        assert process.exitstatus == status, (description, process.exitstatus)
         assert all(answer.encode("utf-8") not in visible for label, answer in prompts
                    if label in (PROMPT, CREATE, CONFIRM, SETUP)), "Secret input was echoed"
         return visible
@@ -192,10 +201,12 @@ def main():
     with ZipFile(archive) as bundle:
         assert bundle.testzip() is None and "__main__.pyc" in bundle.namelist()
         assert not any(name.endswith(".py") for name in bundle.namelist())
+        assert "otp_tui.pyc" in bundle.namelist()
     password = "Windows解除テスト " + secrets.token_hex(10)
     incorrect = "Incorrect fixture " + secrets.token_hex(10)
     db = Path(os.environ["LOCALAPPDATA"]) / "AuthenticatorCLI" / "accounts.db"
     if mode == "fresh":
+        assert b"No accounts" in console([])
         create_qr(archive, Path(qr))
         assert b"Imported 1" in console(["import", qr], [(CREATE, password), (CONFIRM, password)])
         verify_camera(archive)
@@ -228,7 +239,23 @@ def main():
     assert b"Wrong vault passphrase" in output and b"s remaining)" not in output
     assert db.read_bytes() == before
     print(f"PASS: {mode} console, hidden input, protected database, rejected wrong passphrase, valid TOTP")
+    if mode == "fresh":
+        prepare_emulator(Path(qr).parent / "terminal-emulator")
+    else:
+        sys.path.insert(0, str(Path(qr).parent / "terminal-emulator"))
+    for link in fixture_links():
+        added = console(["add"], [(PROMPT, password), (SETUP, link)])
+        assert b"Imported 1" in added
+    before = db.read_bytes()
+    wrong = console([], [(PROMPT, incorrect)], status=1)
+    assert b"Wrong vault passphrase" in wrong and b"s remaining)" not in wrong
+    captured = console([], [(PROMPT, password)], interaction=exercise_picker)
+    assert captured.count(PROMPT) == 1 and db.read_bytes() == before
+    print(f"PASS: {mode} terminal picker unlock, search, arrows, TOTP rollover and quit")
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from verify_tui import COLUMNS, ROWS, exercise_picker, fixture_links, prepare_emulator
+
     main()

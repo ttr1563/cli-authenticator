@@ -1,6 +1,7 @@
 """Verify the packaged CLI and installation on a native Unix runner."""
 
 import base64
+import fcntl
 import hashlib
 from io import BytesIO
 import json
@@ -10,8 +11,10 @@ import pty
 import re
 import select
 import shutil
+import struct
 import subprocess
 import sys
+import termios
 from tempfile import TemporaryDirectory
 import time
 import urllib.request
@@ -37,16 +40,20 @@ def download(url, destination, expected=None):
         assert SHA256.fullmatch(expected) and hashlib.sha256(destination.read_bytes()).hexdigest() == expected
 
 
-def terminal(launcher, args, answers, environment, status=0):
+def terminal(launcher, args, answers, environment, status=0, interaction=None):
+    description = " ".join(args) or "account picker"
     pid, descriptor = pty.fork()
     if pid == 0:
+        if interaction:
+            fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLUMNS, 0, 0))
+            environment = dict(environment, TERM="xterm-256color")
         os.execve(launcher, [str(launcher), *args], environment)
     output = BytesIO()
     deadline = time.monotonic() + 30
 
     def read():
         remaining = deadline - time.monotonic()
-        assert remaining > 0 and select.select([descriptor], [], [], remaining)[0], f"Timed out: {args[0]}"
+        assert remaining > 0 and select.select([descriptor], [], [], remaining)[0], f"Timed out: {description}"
         try:
             return os.read(descriptor, 4096)
         except OSError:
@@ -57,14 +64,23 @@ def terminal(launcher, args, answers, environment, status=0):
             part = bytearray()
             while prompt not in part:
                 data = read()
-                assert data, f"Missing prompt for {args[0]}: {prompt!r}"
+                assert data, f"Missing prompt for {description}: {prompt!r}"
                 part.extend(data)
             output.write(part)
             os.write(descriptor, answer + b"\n")
+        if interaction:
+            def read_screen():
+                data = read()
+                output.write(data)
+                if b"\x1b[6n" in data:
+                    os.write(descriptor, b"\x1b[1;1R")
+                return data
+
+            interaction(read_screen, lambda keys: os.write(descriptor, keys.encode("utf-8")))
         while data := read():
             output.write(data)
         _, exit_status = os.waitpid(pid, 0)
-        assert os.waitstatus_to_exitcode(exit_status) == status, f"Unexpected exit status: {args[0]}"
+        assert os.waitstatus_to_exitcode(exit_status) == status, f"Unexpected exit status: {description}"
         result = output.getvalue()
         assert all(value not in result for value in (PASSPHRASE, KEY, LINK)), "Secret appeared in output"
         return result
@@ -101,8 +117,10 @@ def verify_cli(launcher, installed, scratch, environment, target):
     with zipfile.ZipFile(app) as bundle:
         assert "__main__.pyc" in bundle.namelist() and not any(name.endswith(".py") for name in bundle.namelist())
         assert bundle.testzip() is None
+        assert "otp_tui.pyc" in bundle.namelist()
     subprocess.run([bundled, "-I", "-B", __file__, "--fixtures", scratch, app], check=True, env=environment)
     assert b"No accounts" in terminal(launcher, ["list"], [], environment)
+    assert b"No accounts" in terminal(launcher, [], [], dict(environment, TERM="xterm-256color"))
     create = [(b"Create a vault passphrase: ", PASSPHRASE), (b"Confirm the vault passphrase: ", PASSPHRASE)]
     add = [(SETUP, KEY), (b"Account name: ", b"manual@example.invalid"), (b"Service name (optional): ", b"Fixture")]
     assert b"Imported 1" in terminal(launcher, ["add"], create + add, environment)
@@ -125,6 +143,17 @@ def verify_cli(launcher, installed, scratch, environment, target):
     content = db.read_bytes()
     assert all(value not in content for value in (SECRET, SECRET.hex().encode(), b"manual@example.invalid"))
     assert not db.stat().st_mode & 0o077 and not db.parent.stat().st_mode & 0o077
+    prepare_emulator(scratch / "terminal-emulator")
+    for link in fixture_links():
+        assert b"Imported 1" in terminal(launcher, ["add"], PROMPTS + [(SETUP, link.encode())], environment)
+    before = db.read_bytes()
+    wrong = terminal(launcher, [], [(VAULT, b"wrong synthetic passphrase")],
+                     dict(environment, TERM="xterm-256color"), status=1)
+    assert b"Wrong vault passphrase" in wrong and b"\x1b[?1049h" not in wrong
+    captured = terminal(launcher, [], PROMPTS, environment, interaction=exercise_picker)
+    assert captured.count(VAULT) == 1 and b"\x1b[?1049l" in captured
+    assert db.read_bytes() == before
+    print(f"PASS: {target} terminal picker unlock, search, arrows, TOTP rollover and quit")
 
 
 def candidate_transport(scratch, remote, artifact, environment):
@@ -180,6 +209,7 @@ def main():
     version = manifest["version"]
     asset = manifest["assets"][target]
     candidate = os.environ.get("RELEASE_CANDIDATE_BASE")
+    candidate_file = os.environ.get("RELEASE_CANDIDATE_FILE")
     published = os.environ.get("VERIFY_PUBLISHED") == "true"
     remote = f"{RELEASES}v{version}/{asset['file']}"
 
@@ -189,6 +219,8 @@ def main():
         user_dir.mkdir()
         environment = dict(os.environ, HOME=str(user_dir), XDG_DATA_HOME=str(scratch / "data"))
         archive = scratch / asset["file"]
+        if candidate_file:
+            candidate = Path(candidate_file).resolve().parent.as_uri()
         download(f"{candidate}/{asset['file']}" if candidate else remote, archive, asset["sha256"])
         installer = ROOT / "docs/install.sh"
         if published:
@@ -211,4 +243,6 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--fixtures":
         qr_fixtures(Path(sys.argv[2]), Path(sys.argv[3]))
     else:
+        from verify_tui import COLUMNS, ROWS, exercise_picker, fixture_links, prepare_emulator
+
         main()
