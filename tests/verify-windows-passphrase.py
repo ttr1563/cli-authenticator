@@ -1,0 +1,213 @@
+"""Exercise the installed Windows CLI in a native pseudoconsole."""
+
+import base64
+from contextlib import closing
+import hashlib
+import hmac
+from http.client import HTTPConnection
+import os
+from pathlib import Path
+from queue import Empty, Queue
+import re
+import secrets
+import sqlite3
+import sys
+from threading import Thread
+import time
+from unittest.mock import patch
+from urllib.parse import urlsplit
+import zipimport
+
+from PIL import Image
+from pywintypes import error as DPAPIError
+import win32crypt
+import zxingcpp
+
+SECRET = b"Synthetic-TOTP-fixture"
+ACCOUNT = "account@example.invalid"
+ISSUER = "CLI Authenticator Test"
+PROMPT = b"Vault passphrase: "
+CREATE = b"Create a vault passphrase: "
+CONFIRM = b"Confirm the vault passphrase: "
+TERMINAL_ESCAPE = re.compile(rb"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*\x07)")
+
+
+def console(args, prompts=(), status=0):
+    from winpty import PtyProcess
+
+    process = PtyProcess.spawn(
+        [os.environ["COMSPEC"], "/d", "/c", "otp", *args], dimensions=(24, 190)
+    )
+    output = bytearray()
+    deadline = time.monotonic() + 25
+    process.fileobj.settimeout(0.25)
+    pending = iter(prompts)
+    next_prompt = next(pending, None)
+    start = 0
+    try:
+        while time.monotonic() < deadline:
+            try:
+                data = process.fileobj.recv(4096)
+            except TimeoutError:
+                if not process.isalive():
+                    break
+                continue
+            if not data:
+                break
+            if b"\x1b[5n" in data and process.isalive():
+                process.write("\x1b[0n")
+            if b"\x1b[6n" in data and process.isalive():
+                process.write("\x1b[1;1R")
+            output.extend(data)
+            visible = TERMINAL_ESCAPE.sub(b"", output)
+            if next_prompt:
+                expected, answer = next_prompt
+                position = visible.find(expected, start)
+                if position >= 0:
+                    process.write(answer + "\r")
+                    start = position + len(expected)
+                    next_prompt = next(pending, None)
+        while process.isalive() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        visible = TERMINAL_ESCAPE.sub(b"", output)
+        assert next_prompt is None and not process.isalive(), f"Console timeout during {args[0]}"
+        assert process.exitstatus == status, (args[0], process.exitstatus)
+        assert all(answer.encode("utf-8") not in visible for _, answer in prompts), "Input was echoed"
+        return visible
+    finally:
+        if process.isalive():
+            process.close(force=True)
+        process.fileobj.close()
+
+
+def create_qr(archive, destination):
+    from types import ModuleType
+
+    importer = zipimport.zipimporter(str(archive))
+    module = ModuleType("qr_fixture_application")
+    sys.modules[module.__name__] = module
+    exec(importer.get_code("__main__"), module.__dict__)
+    payload = module.Migration(version=1, size=1, index=0, batch_id=1)
+    payload.entries.add(name=ACCOUNT, issuer=ISSUER, secret=SECRET, type=2)
+    uri = b"otpauth-migration://offline?data=" + base64.b64encode(payload.SerializeToString())
+    barcode = zxingcpp.create_barcode(uri, zxingcpp.BarcodeFormat.QRCode)
+    qr = zxingcpp.write_barcode_to_image(barcode, scale=5)
+    Image.fromarray(qr).save(destination)
+
+
+def expected_code(step):
+    digest = hmac.digest(SECRET, step.to_bytes(8, "big"), hashlib.sha1)
+    offset = digest[-1] & 15
+    value = int.from_bytes(digest[offset:offset + 4], "big") & 0x7fff_ffff
+    return f"{value % 1_000_000:06}".encode()
+
+
+def verify_code(password):
+    start = int(time.time()) // 30
+    output = console(["show", "1"], [(PROMPT, password)])
+    end = int(time.time()) // 30
+    match = re.search(rb"\b([0-9]{6})  \([0-9]+s remaining\)", output)
+    assert match and match[1] in {expected_code(step) for step in range(start, end + 1)}, "TOTP mismatch"
+
+
+def verify_encrypted(db):
+    content = db.read_bytes()
+    assert all(value not in content for value in (ACCOUNT.encode(), ISSUER.encode(), SECRET, SECRET.hex().encode()))
+    with closing(sqlite3.connect(db)) as connection:
+        assert connection.execute("SELECT version FROM protection").fetchone() == (2,)
+        encrypted = connection.execute("SELECT protected FROM accounts WHERE id = 1").fetchone()[0]
+    try:
+        win32crypt.CryptUnprotectData(encrypted, None, None, None, 1)
+    except DPAPIError:
+        return
+    raise AssertionError("DPAPI opened the record without its passphrase-derived input")
+
+
+def verify_camera(archive):
+    sys.path.insert(0, str(archive))
+    import portable_camera
+
+    class TestError(Exception):
+        pass
+
+    class Batch:
+        complete = False
+
+    urls = Queue()
+    outcome = Queue()
+    bind_addresses = []
+    class TrackingServer(portable_camera.HTTPServer):
+        def __init__(self, address, handler):
+            bind_addresses.append(address)
+            super().__init__(address, handler)
+
+    def run_camera():
+        try:
+            portable_camera.scan_camera(Batch(), 0, TestError)
+        except Exception as error:
+            outcome.put(error)
+
+    with patch.object(portable_camera, "HTTPServer", TrackingServer), patch.object(
+        portable_camera.webbrowser, "open", urls.put
+    ):
+        thread = Thread(target=run_camera, daemon=True)
+        thread.start()
+        try:
+            url = urlsplit(urls.get(timeout=10))
+        except Empty:
+            if not outcome.empty():
+                raise outcome.get_nowait() from None
+            raise AssertionError("Camera server did not start") from None
+        assert bind_addresses == [("127.0.0.1", 0)] and url.hostname == "127.0.0.1"
+        origin = f"{url.scheme}://{url.netloc}"
+        connection = HTTPConnection(url.hostname, url.port, timeout=5)
+
+        def request(method, path, headers):
+            connection.request(method, path, headers=headers)
+            response = connection.getresponse()
+            body = response.read()
+            return response.status, body
+
+        try:
+            assert request("GET", "/", {})[0] == 404
+            assert request("GET", url.path, {"Host": "other.example.invalid"})[0] == 404
+            assert request("GET", url.path, {})[0] == 200
+            response = request("POST", url.path + "scan", {"Origin": "https://other.example.invalid"})
+            assert response == (403, b"")
+            assert request("POST", url.path + "cancel", {"Origin": origin})[0] == 204
+        finally:
+            connection.close()
+        thread.join(timeout=5)
+        assert not thread.is_alive() and str(outcome.get_nowait()) == "Import cancelled."
+    print("PASS: camera listens on loopback and rejects foreign Host and Origin")
+
+
+def main():
+    mode, installed, dependency, qr = sys.argv[1:]
+    sys.path.insert(0, dependency)
+    archive = Path(installed) / "otp.pyz"
+    password = "Windows解除テスト " + secrets.token_hex(10)
+    incorrect = "Incorrect fixture " + secrets.token_hex(10)
+    db = Path(os.environ["LOCALAPPDATA"]) / "AuthenticatorCLI" / "accounts.db"
+    if mode == "fresh":
+        create_qr(archive, Path(qr))
+        assert b"Imported 1" in console(["import", qr], [(CREATE, password), (CONFIRM, password)])
+        verify_camera(archive)
+    else:
+        previous = db.read_bytes()
+        invalid = console(["list"], [(CREATE, password), (CONFIRM, incorrect)], status=1)
+        assert b"confirmation does not match" in invalid and db.read_bytes() == previous
+        result = console(["list"], [(CREATE, password), (CONFIRM, password)])
+        assert f"1  {ISSUER} / {ACCOUNT}".encode() in result
+
+    verify_encrypted(db)
+    verify_code(password)
+    before = db.read_bytes()
+    output = console(["show", "1"], [(PROMPT, incorrect)], status=1)
+    assert b"Wrong vault passphrase" in output and b"s remaining)" not in output
+    assert db.read_bytes() == before
+    print(f"PASS: {mode} console, hidden input, protected database, rejected wrong passphrase, valid TOTP")
+
+
+if __name__ == "__main__":
+    main()
