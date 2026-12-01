@@ -8,6 +8,12 @@ permalink: /
 <html lang="ja">
 <head>
   <meta charset="utf-8">
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MVWXBZF8"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <meta name="description" content="Windows、macOS、Linuxで使えるターミナル用の2段階認証アプリ。セットアップキーやQRを登録し、ワンタイムコードを表示します。">
