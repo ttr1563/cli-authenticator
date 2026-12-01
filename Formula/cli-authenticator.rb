@@ -1,5 +1,3 @@
-require "tmpdir"
-
 class CliAuthenticator < Formula
   desc "Generate time-based two-factor authentication codes from your terminal"
   homepage "https://ttr1563.github.io/cli-authenticator/"
@@ -35,6 +33,21 @@ class CliAuthenticator < Formula
     if OS.mac?
       # Let Homebrew finish its Mach-O relocation before unpacking the portable runtime.
       system "tar", "-cf", libexec/"runtime.tar", "runtime"
+      (libexec/"install-runtime").write <<~'SH'
+        #!/bin/sh
+        set -eu
+        root="$1"
+        archive="$root/runtime.tar"
+        [ -f "$archive" ] || exit 0
+        if [ ! -d "$root/runtime" ]; then
+          scratch=$(mktemp -d "$root/.runtime.XXXXXX")
+          trap 'rm -rf -- "$scratch"' EXIT
+          tar -xf "$archive" -C "$scratch"
+          mv "$scratch/runtime" "$root/runtime"
+        fi
+        rm -f -- "$archive"
+      SH
+      chmod 0755, libexec/"install-runtime"
     else
       libexec.install "runtime"
     end
@@ -42,17 +55,16 @@ class CliAuthenticator < Formula
     bin.write_exec_script libexec/"otp"
   end
 
-  def post_install
-    archive = libexec/"runtime.tar"
-    return unless archive.file?
-
-    unless (libexec/"runtime").directory?
-      Dir.mktmpdir(".runtime-", libexec.to_s) do |staging|
-        system "tar", "-xf", archive, "-C", staging
-        mv Pathname(staging)/"runtime", libexec/"runtime"
+  if OS.mac?
+    if respond_to?(:post_install_steps)
+      post_install_steps do
+        run "install-runtime", base: :libexec, args: ["{{libexec}}"]
+      end
+    else
+      def post_install
+        system libexec/"install-runtime", libexec
       end
     end
-    archive.unlink
   end
 
   test do
