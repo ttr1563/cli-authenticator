@@ -1,5 +1,6 @@
 #requires -Version 5.1
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 $repo = Split-Path $PSScriptRoot -Parent
 $tempRoot = Join-Path $env:RUNNER_TEMP 'cli authenticator smoke test'
 $null = New-Item -ItemType Directory -Path $tempRoot

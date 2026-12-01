@@ -7,7 +7,7 @@ import hmac
 from http.client import HTTPConnection
 import os
 from pathlib import Path
-from queue import Queue
+from queue import Empty, Queue
 import re
 import secrets
 import sqlite3
@@ -136,11 +136,10 @@ def verify_camera(archive):
     urls = Queue()
     outcome = Queue()
     bind_addresses = []
-    server = portable_camera.HTTPServer
-
-    def track_server(address, handler):
-        bind_addresses.append(address)
-        return server(address, handler)
+    class TrackingServer(portable_camera.HTTPServer):
+        def __init__(self, address, handler):
+            bind_addresses.append(address)
+            super().__init__(address, handler)
 
     def run_camera():
         try:
@@ -148,12 +147,17 @@ def verify_camera(archive):
         except Exception as error:
             outcome.put(error)
 
-    with patch.object(portable_camera, "HTTPServer", track_server), patch.object(
+    with patch.object(portable_camera, "HTTPServer", TrackingServer), patch.object(
         portable_camera.webbrowser, "open", urls.put
     ):
         thread = Thread(target=run_camera, daemon=True)
         thread.start()
-        url = urlsplit(urls.get(timeout=10))
+        try:
+            url = urlsplit(urls.get(timeout=10))
+        except Empty:
+            if not outcome.empty():
+                raise outcome.get_nowait() from None
+            raise AssertionError("Camera server did not start") from None
         assert bind_addresses == [("127.0.0.1", 0)] and url.hostname == "127.0.0.1"
         origin = f"{url.scheme}://{url.netloc}"
         connection = HTTPConnection(url.hostname, url.port, timeout=5)
