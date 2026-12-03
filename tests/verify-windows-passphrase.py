@@ -269,9 +269,15 @@ def main():
         assert db.read_bytes() == before
         print("PASS: Windows native clipboard from keyboard and mouse, with history exclusion")
 
+    def archive_command(args, answers=(), status=0):
+        return console(args, [(PROMPT, password), *answers], status=status)
+
+    verify_archive(archive_command, f"{ISSUER} / {ACCOUNT}".encode())
+    print(f"PASS: {mode} archive, unarchive and confirmed purge")
+
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from verify_tui import COLUMNS, ROWS, exercise_clipboard, exercise_picker, fixture_links, prepare_emulator
+    from verify_tui import COLUMNS, ROWS, exercise_clipboard, exercise_picker, fixture_links, prepare_emulator, verify_archive
 
     main()

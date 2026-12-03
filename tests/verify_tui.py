@@ -16,6 +16,24 @@ OTHER_SECRET = b"Alternate terminal scenario fixture"
 ALPHA = b"Fixture / picker-q-alpha"
 BETA = b"Fixture / picker-q-beta"
 PERIOD = 7
+
+
+def verify_archive(run, label):
+    assert label in run(["list"])
+    assert b"Account archived" in run(["archive", "1"])
+    assert label not in run(["list"])
+    assert label in run(["list", "--archived"])
+    assert b"Unknown account ID" in run(["show", "1"], status=1)
+    assert b"Account restored" in run(["unarchive", "1"])
+    assert b"1  " + label in run(["list"])
+    run(["archive", "1"])
+    confirmation = b"Type the ID to confirm: "
+    assert b"Deletion cancelled" in run(["purge", "1"], [(confirmation, "2")], status=1)
+    assert label in run(["list", "--archived"])
+    assert b"permanently deleted" in run(["purge", "1"], [(confirmation, "1")])
+    assert b"No archived accounts" in run(["list", "--archived"])
+
+
 WHEELS = {
     "https://files.pythonhosted.org/packages/59/d0/bb522283b90853afbf506cd5b71c650cf708829914efd0003d615cf426cd/pyte-0.8.2-py3-none-any.whl":
         "85db42a35798a5aafa96ac4d8da78b090b2c933248819157fc0e6f78876a0135",

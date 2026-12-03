@@ -12,11 +12,11 @@ URL:            https://ttr1563.github.io/cli-authenticator/
 ExclusiveArch:  x86_64 aarch64
 %ifarch x86_64
 Source0:        https://github.com/ttr1563/cli-authenticator/releases/download/v%{version}/cli-authenticator-linux-x64.tar.gz
-%global archive_sha256 6ded75213a03925a187ce246ceb842c0326579a0a50a61364c56d575eb1bd392
+%global archive_sha256 9f87f433957819dcbccf99c0fb5ee964d6a46aaab5df27396c259826813c4848
 %endif
 %ifarch aarch64
 Source0:        https://github.com/ttr1563/cli-authenticator/releases/download/v%{version}/cli-authenticator-linux-arm64.tar.gz
-%global archive_sha256 950387403527a828b6632ddbcdd7991ba39b2b26acd2bbe69aa60a1d17be9b5a
+%global archive_sha256 1e8ee77551bef1774a81204d3f46abadb08da3478b0d1a0f00bcf9d660223aaa
 %endif
 Source1:        cli-authenticator
 AutoReqProv:    no

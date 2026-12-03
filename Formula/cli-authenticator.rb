@@ -7,24 +7,24 @@ class CliAuthenticator < Formula
   on_macos do
     on_arm do
       url "https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-macos-apple-silicon.tar.gz"
-      sha256 "9bb96126dfd44385afd0b46ba3b1557fdb60c4893493ed8ef578ead0456a6e37"
+      sha256 "f7aca30a62eb6b8a36728535305005752ad8bfca83f996cccc5e5fec3093a357"
     end
 
     on_intel do
       url "https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-macos-intel.tar.gz"
-      sha256 "c0376c94ee6f08c5f81914c97cddacbf8a6c1bd9f66321a8ac62f1761bc344c4"
+      sha256 "e6b43a7cd9737b271f037bdd96197aa981fb79ec054567f78c921968bc568aa0"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-linux-arm64.tar.gz"
-      sha256 "950387403527a828b6632ddbcdd7991ba39b2b26acd2bbe69aa60a1d17be9b5a"
+      sha256 "1e8ee77551bef1774a81204d3f46abadb08da3478b0d1a0f00bcf9d660223aaa"
     end
 
     on_intel do
       url "https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-linux-x64.tar.gz"
-      sha256 "6ded75213a03925a187ce246ceb842c0326579a0a50a61364c56d575eb1bd392"
+      sha256 "9f87f433957819dcbccf99c0fb5ee964d6a46aaab5df27396c259826813c4848"
     end
   end
 
