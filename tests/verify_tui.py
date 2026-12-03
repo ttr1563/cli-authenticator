@@ -16,6 +16,24 @@ OTHER_SECRET = b"Alternate terminal scenario fixture"
 ALPHA = b"Fixture / picker-q-alpha"
 BETA = b"Fixture / picker-q-beta"
 PERIOD = 7
+
+
+def verify_archive(run, label):
+    assert label in run(["list"])
+    assert b"Account archived" in run(["archive", "1"])
+    assert label not in run(["list"])
+    assert label in run(["list", "--archived"])
+    assert b"Unknown account ID" in run(["show", "1"], status=1)
+    assert b"Account restored" in run(["unarchive", "1"])
+    assert b"1  " + label in run(["list"])
+    run(["archive", "1"])
+    confirmation = b"Type the ID to confirm: "
+    assert b"Deletion cancelled" in run(["purge", "1"], [(confirmation, "2")], status=1)
+    assert label in run(["list", "--archived"])
+    assert b"permanently deleted" in run(["purge", "1"], [(confirmation, "1")])
+    assert b"No archived accounts" in run(["list", "--archived"])
+
+
 WHEELS = {
     "https://files.pythonhosted.org/packages/59/d0/bb522283b90853afbf506cd5b71c650cf708829914efd0003d615cf426cd/pyte-0.8.2-py3-none-any.whl":
         "85db42a35798a5aafa96ac4d8da78b090b2c933248819157fc0e6f78876a0135",
@@ -50,13 +68,11 @@ def expected_code(secret, step):
     return f"{value % 1000000:06}".encode()
 
 
-def exercise_picker(read, send):
+def terminal_screen(read):
     from pyte import ByteStream, Screen
 
     screen = Screen(COLUMNS, ROWS)
     stream = ByteStream(screen)
-    code = rb"Code:\s+(\d{6})\s+\(([1-7])s remaining\)"
-
     def expect(pattern):
         while not (match := re.search(pattern, "\n".join(screen.display).encode())):
             try:
@@ -67,6 +83,12 @@ def exercise_picker(read, send):
             stream.feed(data)
         return match
 
+    return screen, expect
+
+
+def exercise_picker(read, send):
+    _, expect = terminal_screen(read)
+    code = rb"Code:\s+(\d{6})\s+\(([1-7])s remaining\)"
     expect(rb"CLI Authenticator")
     send("/PICKER-Q")
     expect(rb"> " + ALPHA)
@@ -93,4 +115,37 @@ def exercise_picker(read, send):
     send("\r")
     send("\x1b")
     expect(rb"> [^\n]*@example\.invalid")
+    send("q")
+
+
+def exercise_clipboard(read, send, read_clipboard):
+    screen, expect = terminal_screen(read)
+
+    def assert_paste(secret):
+        step = int(time.time()) // PERIOD
+        current_codes = {expected_code(secret, value) for value in (step - 1, step)}
+        assert read_clipboard() in current_codes, "Clipboard does not contain the selected account's code"
+
+    expect(rb"\[Copy\]")
+    send("/PICKER-Q")
+    expect(rb"> " + ALPHA)
+    send("\r\x1b[F")
+    expect(rb"> " + BETA)
+    send("\x1b[5~")
+    expect(rb"> " + ALPHA)
+    send("\x1b[6~")
+    expect(rb"> " + BETA)
+    send("c")
+    expect(rb"Code copied\.")
+    assert_paste(OTHER_SECRET)
+    expect(rb"Home/End")
+    send("\x1b[H")
+    expect(rb"> " + ALPHA)
+    row, column = next(
+        (index + 1, line.index("[Copy]") + 2)
+        for index, line in enumerate(screen.display) if "[Copy]" in line
+    )
+    send(f"\x1b[<0;{column};{row}M\x1b[<0;{column};{row}m")
+    expect(rb"Code copied\.")
+    assert_paste(SECRET)
     send("q")

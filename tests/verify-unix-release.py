@@ -1,6 +1,7 @@
 """Verify the packaged CLI and installation on a native Unix runner."""
 
 import base64
+from contextlib import contextmanager
 import fcntl
 import hashlib
 from io import BytesIO
@@ -111,6 +112,52 @@ def qr_fixtures(directory, archived_app):
         write(b"otpauth-migration://offline?data=" + base64.b64encode(payload.SerializeToString()), f"page-{index}.png")
 
 
+@contextmanager
+def sway_session(scratch, environment):
+    runtime = scratch / "wayland"
+    runtime.mkdir(mode=0o700)
+    env = dict(environment, XDG_RUNTIME_DIR=str(runtime), WLR_BACKENDS="headless",
+               WLR_RENDERER="pixman", WLR_LIBINPUT_NO_DEVICES="1")
+    env.pop("DISPLAY", None)
+    env.pop("WAYLAND_DISPLAY", None)
+    env.pop("WAYLAND_SOCKET", None)
+    with (scratch / "sway.log").open("wb") as log:
+        compositor = subprocess.Popen(["sway", "--config", "/dev/null"], env=env, stdout=log, stderr=log)
+        try:
+            deadline = time.monotonic() + 10
+            while compositor.poll() is None and time.monotonic() < deadline:
+                sockets = [path for path in runtime.glob("wayland-*") if path.is_socket()]
+                if sockets:
+                    yield dict(env, WAYLAND_DISPLAY=sockets[0].name)
+                    return
+                time.sleep(0.1)
+            raise AssertionError("Wayland compositor did not start.\n" + (scratch / "sway.log").read_text())
+        finally:
+            if compositor.poll() is None:
+                compositor.terminate()
+            compositor.wait(timeout=10)
+
+
+def verify_desktop_clipboard(launcher, scratch, environment, target):
+    def exercise(label, command, env):
+        def run_scenario(read, send):
+            exercise_clipboard(read, send, lambda: subprocess.check_output(
+                command, env=env, timeout=3
+            ))
+
+        terminal(launcher, [], PROMPTS, env, interaction=run_scenario)
+        print(f"PASS: {target} {label} clipboard from keyboard and mouse")
+
+    if target.startswith("macos-"):
+        exercise("native", ["/usr/bin/pbpaste"], environment)
+    else:
+        x11 = dict(environment)
+        x11.pop("WAYLAND_DISPLAY", None)
+        exercise("X11", ["xclip", "-selection", "clipboard", "-out"], x11)
+        with sway_session(scratch, environment) as wayland:
+            exercise("Wayland", ["wl-paste", "--no-newline"], wayland)
+
+
 def verify_cli(launcher, installed, scratch, environment, target):
     app = installed / "otp.pyz"
     bundled = installed / "runtime/bin/python3.12"
@@ -118,6 +165,7 @@ def verify_cli(launcher, installed, scratch, environment, target):
         assert "__main__.pyc" in bundle.namelist() and not any(name.endswith(".py") for name in bundle.namelist())
         assert bundle.testzip() is None
         assert "otp_tui.pyc" in bundle.namelist()
+        assert "otp_clipboard.pyc" in bundle.namelist()
     subprocess.run([bundled, "-I", "-B", __file__, "--fixtures", scratch, app], check=True, env=environment)
     assert b"No accounts" in terminal(launcher, ["list"], [], environment)
     assert b"No accounts" in terminal(launcher, [], [], dict(environment, TERM="xterm-256color"))
@@ -154,6 +202,15 @@ def verify_cli(launcher, installed, scratch, environment, target):
     assert captured.count(VAULT) == 1 and b"\x1b[?1049l" in captured
     assert db.read_bytes() == before
     print(f"PASS: {target} terminal picker unlock, search, arrows, TOTP rollover and quit")
+    verify_desktop_clipboard(launcher, scratch, environment, target)
+    assert db.read_bytes() == before
+
+    def archive_command(args, answers=(), status=0):
+        replies = [(prompt, answer.encode()) for prompt, answer in answers]
+        return terminal(launcher, args, PROMPTS + replies, environment, status=status)
+
+    verify_archive(archive_command, b"Fixture / manual@example.invalid")
+    print(f"PASS: {target} archive, unarchive and confirmed purge")
 
 
 def candidate_transport(scratch, remote, artifact, environment):
@@ -243,6 +300,6 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--fixtures":
         qr_fixtures(Path(sys.argv[2]), Path(sys.argv[3]))
     else:
-        from verify_tui import COLUMNS, ROWS, exercise_picker, fixture_links, prepare_emulator
+        from verify_tui import COLUMNS, ROWS, exercise_clipboard, exercise_picker, fixture_links, prepare_emulator, verify_archive
 
         main()
