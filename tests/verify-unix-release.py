@@ -202,14 +202,15 @@ def verify_cli(launcher, installed, scratch, environment, target):
     assert captured.count(VAULT) == 1 and b"\x1b[?1049l" in captured
     assert db.read_bytes() == before
     print(f"PASS: {target} terminal picker unlock, search, arrows, TOTP rollover and quit")
+    verify_desktop_clipboard(launcher, scratch, environment, target)
+    assert db.read_bytes() == before
+
     def archive_command(args, answers=(), status=0):
         replies = [(prompt, answer.encode()) for prompt, answer in answers]
         return terminal(launcher, args, PROMPTS + replies, environment, status=status)
 
     verify_archive(archive_command, b"Fixture / manual@example.invalid")
     print(f"PASS: {target} archive, unarchive and confirmed purge")
-    verify_desktop_clipboard(launcher, scratch, environment, target)
-    assert db.read_bytes() == before
 
 
 def candidate_transport(scratch, remote, artifact, environment):
