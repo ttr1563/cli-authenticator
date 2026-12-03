@@ -10,16 +10,16 @@ version=1.5.0
 case "$(uname -s):$(uname -m)" in
   Darwin:arm64)
     platform=macos-apple-silicon
-    checksum=9bb96126dfd44385afd0b46ba3b1557fdb60c4893493ed8ef578ead0456a6e37 ;;
+    checksum=e863c070a2180f90567e58149c7dbdfa962bfce4712aaec525b3c7cd7562d5fc ;;
   Darwin:x86_64)
     platform=macos-intel
-    checksum=c0376c94ee6f08c5f81914c97cddacbf8a6c1bd9f66321a8ac62f1761bc344c4 ;;
+    checksum=a0ff34a19dcba5cff8de62ccb53e1fb181d03d3ea492e21f46967f652a99057c ;;
   Linux:x86_64)
     platform=linux-x64
-    checksum=6ded75213a03925a187ce246ceb842c0326579a0a50a61364c56d575eb1bd392 ;;
+    checksum=4ccb981ef358feca2cbb1d5144e35defd0548d2b62a370576f4302226139b7ba ;;
   Linux:aarch64|Linux:arm64)
     platform=linux-arm64
-    checksum=950387403527a828b6632ddbcdd7991ba39b2b26acd2bbe69aa60a1d17be9b5a ;;
+    checksum=87e8e8b16ed1e4bf3c98858a0a8afe1e07629b779f8ec7c259ef4b24ddb6693e ;;
   *) fail 'Use the OS-specific download at https://ttr1563.github.io/cli-authenticator/.' ;;
 esac
 

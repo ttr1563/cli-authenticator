@@ -150,7 +150,7 @@ sh install.sh
           <h3>一覧から選んでコードを表示する</h3>
           <p><code>otp</code> を引数なしで起動して解除すると、上下キーでアカウントを選べます。選んだ1件のコードと残り時間が自動で更新されます。<code>/</code> で検索し、Enterで一覧に戻ります。<code>q</code> で終了します。</p>
           <p>Home／Endで一覧の先頭・末尾へ移動し、Page Up／Page Downで1ページずつ移動します。デスクトップでクリップボードが利用できる場合は、<code>c</code> または <code>[Copy]</code> で選択中のコードをコピーします。LinuxではWaylandの <code>wl-copy</code> またはX11の <code>xclip</code> を使います。SSHでは画面のコードを確認できます。</p>
-          <p><code>otp list</code> は、この端末で現在のユーザーが登録した全アカウントをID順に表示します。表示するのは、各行の先頭の登録ID、サービス名（登録がある場合）、アカウント名だけです。</p>
+          <p><code>otp list</code> は、この端末の通常一覧にあるアカウントをID順に表示します。表示するのは、各行の先頭の登録ID、サービス名（登録がある場合）、アカウント名だけです。</p>
           <p>ワンタイムコードを見るには <code>otp show ID</code> を使います。IDの指定は必須です。たとえば下の一覧で <code>work@example.invalid</code> のコードを見る場合は <code>otp show 2</code> を実行します。</p>
           <figure class="snippet command-example">
             <figcaption>実行例</figcaption>
@@ -169,9 +169,13 @@ $ otp show 2
             <div><dt><code>otp</code></dt><dd>対話画面を開き、選んだアカウントのコードを自動更新します。</dd></div>
             <div><dt><code>otp add</code></dt><dd>セットアップキーや登録リンクで1件登録します。キーを使う場合はアカウント名を入力し、サービス名は任意で設定します。</dd></div>
             <div><dt><code>otp import</code></dt><dd>カメラでQRを読み取ります。カメラの既定番号は0です。別のカメラは <code>otp import --camera 1</code>、画像ファイルは <code>otp import setup.png</code> のように指定します。</dd></div>
-            <div><dt><code>otp list</code></dt><dd>登録済みの全アカウントのIDと名前を確認します。</dd></div>
+            <div><dt><code>otp list</code></dt><dd>通常一覧のアカウントのIDと名前を表示します。</dd></div>
             <div><dt><code>otp show ID</code></dt><dd>指定した1件の現在のワンタイムコードを表示します。</dd></div>
             <div><dt><code>otp remove ID</code></dt><dd>指定した1件をこの端末から削除します。確認メッセージが出たら、同じIDを入力します。</dd></div>
+            <div><dt><code>otp archive ID</code></dt><dd>アカウントを通常一覧と対話画面から退避します。</dd></div>
+            <div><dt><code>otp list --archived</code></dt><dd>退避中のアカウントとIDを表示します。</dd></div>
+            <div><dt><code>otp unarchive ID</code></dt><dd>退避中のアカウントを同じIDで通常一覧に戻します。</dd></div>
+            <div><dt><code>otp purge ID</code></dt><dd>退避中のアカウントを保管庫から削除します。確認欄に同じIDを入力します。</dd></div>
             <div><dt><code>otp --help</code></dt><dd>利用できるコマンドを表示します。詳細は <code>otp import --help</code> のように、調べたいコマンド名に続けて指定します。</dd></div>
           </dl>
         </article>

@@ -205,6 +205,13 @@ def verify_cli(launcher, installed, scratch, environment, target):
     verify_desktop_clipboard(launcher, scratch, environment, target)
     assert db.read_bytes() == before
 
+    def archive_command(args, answers=(), status=0):
+        replies = [(prompt, answer.encode()) for prompt, answer in answers]
+        return terminal(launcher, args, PROMPTS + replies, environment, status=status)
+
+    verify_archive(archive_command, b"Fixture / manual@example.invalid")
+    print(f"PASS: {target} archive, unarchive and confirmed purge")
+
 
 def candidate_transport(scratch, remote, artifact, environment):
     bin_dir = scratch / "transport"
@@ -293,6 +300,6 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--fixtures":
         qr_fixtures(Path(sys.argv[2]), Path(sys.argv[3]))
     else:
-        from verify_tui import COLUMNS, ROWS, exercise_clipboard, exercise_picker, fixture_links, prepare_emulator
+        from verify_tui import COLUMNS, ROWS, exercise_clipboard, exercise_picker, fixture_links, prepare_emulator, verify_archive
 
         main()
