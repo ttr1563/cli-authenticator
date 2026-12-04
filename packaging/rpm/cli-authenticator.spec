@@ -4,7 +4,7 @@
 %global __os_install_post %{nil}
 
 Name:           cli-authenticator
-Version:        1.5.0
+Version:        1.6.0
 Release:        1%{?dist}
 Summary:        Command-line time-based one-time password generator
 License:        MIT
@@ -12,11 +12,11 @@ URL:            https://ttr1563.github.io/cli-authenticator/
 ExclusiveArch:  x86_64 aarch64
 %ifarch x86_64
 Source0:        https://github.com/ttr1563/cli-authenticator/releases/download/v%{version}/cli-authenticator-linux-x64.tar.gz
-%global archive_sha256 4ccb981ef358feca2cbb1d5144e35defd0548d2b62a370576f4302226139b7ba
+%global archive_sha256 44f2479bfdbad1a8efa4bcac7312e0e2184346032589c8eef487db5ba7d97ace
 %endif
 %ifarch aarch64
 Source0:        https://github.com/ttr1563/cli-authenticator/releases/download/v%{version}/cli-authenticator-linux-arm64.tar.gz
-%global archive_sha256 87e8e8b16ed1e4bf3c98858a0a8afe1e07629b779f8ec7c259ef4b24ddb6693e
+%global archive_sha256 b18bfe67c6b8051dda2181f9e05066d804cbf3740152914eb93562a18fa6182b
 %endif
 Source1:        cli-authenticator
 AutoReqProv:    no
