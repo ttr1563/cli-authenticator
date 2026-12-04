@@ -102,6 +102,7 @@ otp --help</code></pre>
 brew install ttr1563/cli-authenticator/cli-authenticator
 otp --help</code></pre>
             </div>
+            <p>導入済みの場合は <code>brew update</code> を実行し、<code>brew upgrade ttr1563/cli-authenticator/cli-authenticator</code> で更新します。</p>
           </div>
         </details>
         <details id="shell" data-platform="linux">
@@ -149,8 +150,8 @@ sh install.sh
         </article>
         <article id="vault-unlock">
           <h3>保管庫の解除</h3>
-          <p><strong>v1.6.0以降</strong>では、Windows・macOS・Linuxの初回設定と普段の解除に数字4桁のPINを使います。PINを3回間違えると30分待機します。</p>
-          <p>既に使っている場合は、PIN対応版への更新後の初回だけ、これまでのパスフレーズを入力してからPINを設定します。保存済みの認証情報を旧パスフレーズで読み出し、新しい解除方式に切り替えて引き継ぐためです。切り替え後の保管庫はPIN対応版で開いてください。</p>
+          <p>初回に数字4桁のPINを設定し、保管庫の解除に使います。PINを3回連続で間違えると30分待機します。</p>
+          <p>パスフレーズ方式から更新した場合は、初回だけ従来のパスフレーズを入力してPINを設定します。登録済みのアカウントは引き継がれます。</p>
         </article>
         <article id="terminal-ui">
           <h3>対話画面（TUI）でコードを見る</h3>
@@ -167,7 +168,7 @@ sh install.sh
         <article id="show-code">
           <h3>コマンドで一覧・コードを表示する</h3>
           <p><code>otp list</code> は、この端末の通常一覧にあるアカウントをID順に表示します。表示するのは、各行の先頭の登録ID、サービス名（登録がある場合）、アカウント名だけです。</p>
-          <p>ワンタイムコードを見るには <code>otp show ID</code> を使います。IDの指定は必須です。たとえば下の一覧で <code>work@example.invalid</code> のコードを見る場合は <code>otp show 2</code> を実行します。</p>
+          <p><code>otp show ID</code> は、指定したアカウントのコードと残り時間を1回表示します。</p>
           <figure class="snippet command-example">
             <figcaption>実行例</figcaption>
             <pre tabindex="0"><samp>$ otp list
@@ -177,7 +178,7 @@ sh install.sh
 $ otp show 2
 420381  (18s remaining)</samp></pre>
           </figure>
-          <p><code>otp show 2</code> はID 2のコード（登録設定に応じて6桁または8桁）と、切り替わるまでの残り秒数を1回表示して終了します。時間が切れたら同じコマンドをもう一度実行します。コードが合わない場合は、端末の時刻自動同期を確認してください。</p>
+          <p>コードが合わない場合は、端末の時刻自動同期を確認してください。</p>
         </article>
         <article id="update">
           <h3>新版を確認・導入する</h3>
