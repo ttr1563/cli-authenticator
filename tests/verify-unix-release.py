@@ -25,12 +25,14 @@ ROOT = Path(__file__).resolve().parent.parent
 GUIDE = "https://ttr1563.github.io/cli-authenticator/"
 RELEASES = "https://github.com/ttr1563/cli-authenticator/releases/download/"
 PASSPHRASE = b"synthetic test login phrase"
+PIN = b"0042"
 SECRET = b"Synthetic Unix release fixture"
 KEY = base64.b32encode(SECRET).rstrip(b"=")
 LINK = b"otpauth://totp/Fixture%3Aqr%40example.invalid?issuer=Fixture&period=60&digits=8&algorithm=SHA256&secret=" + KEY
 SETUP = b"Setup key or otpauth://totp link: "
-VAULT = b"Vault passphrase: "
-PROMPTS = [(VAULT, PASSPHRASE)]
+VAULT = b"Vault PIN (4 digits): "
+CREATE_PIN = [(b"Create a vault PIN (4 digits, 0-9): ", PIN), (b"Confirm the vault PIN (4 digits): ", PIN)]
+PROMPTS = [(VAULT, PIN)]
 SHA256 = re.compile(r"^[a-f0-9]{64}$")
 
 
@@ -84,6 +86,7 @@ def terminal(launcher, args, answers, environment, status=0, interaction=None):
         assert os.waitstatus_to_exitcode(exit_status) == status, f"Unexpected exit status: {description}"
         result = output.getvalue()
         assert all(value not in result for value in (PASSPHRASE, KEY, LINK)), "Secret appeared in output"
+        assert all(prompt + answer not in result for prompt, answer in answers if b"vault PIN" in prompt or prompt == VAULT)
         return result
     finally:
         os.close(descriptor)
@@ -105,7 +108,11 @@ def qr_fixtures(directory, archived_app):
     write(LINK, "setup.png")
     app = ModuleType("test_fixture_app")
     sys.modules[app.__name__] = app
-    exec(zipimport.zipimporter(str(archived_app)).get_code("__main__"), app.__dict__)
+    sys.path.insert(0, str(archived_app))
+    try:
+        exec(zipimport.zipimporter(str(archived_app)).get_code("__main__"), app.__dict__)
+    finally:
+        sys.path.pop(0)
     for index in range(2):
         payload = app.Migration(version=1, size=2, index=index, batch_id=124)
         payload.entries.add(name=f"migration-{index}", issuer="Fixture", secret=SECRET, type=2)
@@ -169,9 +176,8 @@ def verify_cli(launcher, installed, scratch, environment, target):
     subprocess.run([bundled, "-I", "-B", __file__, "--fixtures", scratch, app], check=True, env=environment)
     assert b"No accounts" in terminal(launcher, ["list"], [], environment)
     assert b"No accounts" in terminal(launcher, [], [], dict(environment, TERM="xterm-256color"))
-    create = [(b"Create a vault passphrase: ", PASSPHRASE), (b"Confirm the vault passphrase: ", PASSPHRASE)]
     add = [(SETUP, KEY), (b"Account name: ", b"manual@example.invalid"), (b"Service name (optional): ", b"Fixture")]
-    assert b"Imported 1" in terminal(launcher, ["add"], create + add, environment)
+    assert b"Imported 1" in terminal(launcher, ["add"], CREATE_PIN + add, environment)
     assert b"Imported 1" in terminal(launcher, ["import", str(scratch / "setup.png")], PROMPTS, environment)
     assert b"already registered 1" in terminal(launcher, ["add"], PROMPTS + [(SETUP, LINK)], environment)
     first_page = str(scratch / "page-0.png")
@@ -180,8 +186,8 @@ def verify_cli(launcher, installed, scratch, environment, target):
     assert b"2  Fixture / qr@example.invalid" in terminal(launcher, ["list"], PROMPTS, environment)
     assert re.search(rb"\b\d{6}  \(\d+s remaining\)", terminal(launcher, ["show", "1"], PROMPTS, environment))
     assert re.search(rb"\b\d{8}  \(\d+s remaining\)", terminal(launcher, ["show", "2"], PROMPTS, environment))
-    assert b"Wrong vault passphrase" in terminal(
-        launcher, ["show", "1"], [(VAULT, b"wrong synthetic passphrase")], environment, status=1
+    assert b"Wrong vault PIN" in terminal(
+        launcher, ["show", "1"], [(VAULT, b"7602")], environment, status=1
     )
     user_dir = Path(environment["HOME"])
     db = (
@@ -191,13 +197,15 @@ def verify_cli(launcher, installed, scratch, environment, target):
     content = db.read_bytes()
     assert all(value not in content for value in (SECRET, SECRET.hex().encode(), b"manual@example.invalid"))
     assert not db.stat().st_mode & 0o077 and not db.parent.stat().st_mode & 0o077
+    key_file = db.with_name("vault.key")
+    assert key_file.stat().st_size == 32 and key_file.stat().st_mode & 0o777 == 0o600
     prepare_emulator(scratch / "terminal-emulator")
     for link in fixture_links():
         assert b"Imported 1" in terminal(launcher, ["add"], PROMPTS + [(SETUP, link.encode())], environment)
     before = db.read_bytes()
-    wrong = terminal(launcher, [], [(VAULT, b"wrong synthetic passphrase")],
+    wrong = terminal(launcher, [], [(VAULT, b"7602")],
                      dict(environment, TERM="xterm-256color"), status=1)
-    assert b"Wrong vault passphrase" in wrong and b"\x1b[?1049h" not in wrong
+    assert b"Wrong vault PIN" in wrong and b"\x1b[?1049h" not in wrong
     captured = terminal(launcher, [], PROMPTS, environment, interaction=exercise_picker)
     assert captured.count(VAULT) == 1 and b"\x1b[?1049l" in captured
     assert db.read_bytes() == before
@@ -211,6 +219,43 @@ def verify_cli(launcher, installed, scratch, environment, target):
 
     verify_archive(archive_command, b"Fixture / manual@example.invalid")
     print(f"PASS: {target} archive, unarchive and confirmed purge")
+    before_lock = db.read_bytes()
+    for attempt in range(3):
+        expected = b"Wrong vault PIN" if attempt < 2 else b"1800 seconds"
+        assert expected in terminal(launcher, ["list"], [(VAULT, b"7602")], environment, status=1)
+    assert b"Too many incorrect PIN attempts" in terminal(launcher, ["list"], PROMPTS, environment, status=1)
+    assert db.read_bytes() == before_lock
+
+
+def verify_legacy_pin_migration(launcher, scratch, environment, target):
+    baseline = scratch / "legacy"
+    baseline.mkdir()
+    pins = baseline / "release-assets.json"
+    revision = "e7e034ff0ccae6c6806707e96ebd7d6030b3e4d8"
+    download(f"https://raw.githubusercontent.com/ttr1563/cli-authenticator/{revision}/packaging/release-assets.json",
+             pins, "7fa87bc71b3289ba9f77ce28899a5f4d7a79b166876fc833b546ec6ed77f75c4")
+    asset = json.loads(pins.read_text(encoding="utf-8"))["assets"][target]
+    archive = baseline / asset["file"]
+    download(f"{RELEASES}v1.5.0/{asset['file']}", archive, asset["sha256"])
+    subprocess.run(["tar", "-xzf", archive], cwd=baseline, check=True)
+    old = baseline / "cli-authenticator/otp"
+    home = baseline / "home"
+    home.mkdir()
+    env = dict(environment, HOME=str(home), XDG_DATA_HOME=str(home / "data"))
+    create = [(b"Create a vault passphrase: ", PASSPHRASE), (b"Confirm the vault passphrase: ", PASSPHRASE)]
+    old_unlock = [(b"Vault passphrase: ", PASSPHRASE)]
+    assert b"Imported 1" in terminal(old, ["add"], create + [(SETUP, LINK)], env)
+    assert b"Account archived" in terminal(old, ["archive", "1"], old_unlock, env)
+    directory = home / ("Library/Application Support/AuthenticatorCLI" if target.startswith("macos-")
+                        else "data/authenticator-cli")
+    db = directory / "accounts.db"
+    original = db.read_bytes()
+    mismatch = [CREATE_PIN[0], (CREATE_PIN[1][0], b"0043")]
+    assert b"PIN confirmation does not match" in terminal(launcher, ["list"], old_unlock + mismatch, env, status=1)
+    assert db.read_bytes() == original and not (directory / "vault.key").exists()
+    assert b"1  Fixture / qr@example.invalid" in terminal(launcher, ["list", "--archived"], old_unlock + CREATE_PIN, env)
+    assert b"1  Fixture / qr@example.invalid" in terminal(launcher, ["list", "--archived"], PROMPTS, env)
+    print(f"PASS: {target} v1.5.0 passphrase migration, failed confirmation preservation and archive IDs")
 
 
 def candidate_transport(scratch, remote, artifact, environment):
@@ -292,6 +337,7 @@ def main():
         launcher = user_dir / ".local/bin/otp"
         assert (installed / ".archive-sha256").read_text().strip() == asset["sha256"]
         verify_cli(launcher, installed, scratch, environment, target)
+        verify_legacy_pin_migration(launcher, scratch, environment, target)
         verify_homebrew(target, candidate, remote, archive, scratch)
     print(f"PASS: {target} bundled runtime, setup key, QR, URI, Google migration and encrypted vault")
 

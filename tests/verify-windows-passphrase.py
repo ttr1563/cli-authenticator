@@ -9,7 +9,6 @@ import os
 from pathlib import Path
 from queue import Empty, Queue
 import re
-import secrets
 import sqlite3
 import sys
 from threading import Thread
@@ -28,10 +27,12 @@ import zxingcpp
 SECRET = b"Synthetic-TOTP-fixture"
 ACCOUNT = "account@example.invalid"
 ISSUER = "CLI Authenticator Test"
-PROMPT = b"Vault passphrase: "
+PROMPT = b"Vault PIN (4 digits): "
+OLD_PROMPT = b"Vault passphrase: "
+OLD_PASSPHRASE = "Windows legacy verification phrase"
 SETUP = b"Setup key or otpauth://totp link: "
-CREATE = b"Create a vault passphrase: "
-CONFIRM = b"Confirm the vault passphrase: "
+CREATE = b"Create a vault PIN (4 digits, 0-9): "
+CONFIRM = b"Confirm the vault PIN (4 digits): "
 TERMINAL_ESCAPE = re.compile(rb"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*\x07)")
 
 
@@ -84,8 +85,9 @@ def console(args, prompts=(), status=0, interaction=None):
         visible = TERMINAL_ESCAPE.sub(b"", output)
         assert next_prompt is None and not process.isalive(), f"Console timeout during {description}"
         assert process.exitstatus == status, (description, process.exitstatus)
-        assert all(answer.encode("utf-8") not in visible for label, answer in prompts
-                   if label in (PROMPT, CREATE, CONFIRM, SETUP)), "Secret input was echoed"
+        assert all(label + answer.encode("utf-8") not in visible for label, answer in prompts
+                   if label in (PROMPT, CREATE, CONFIRM, OLD_PROMPT, SETUP)), "Secret input was echoed"
+        assert OLD_PASSPHRASE.encode() not in visible, "Legacy passphrase was echoed"
         return visible
     finally:
         if process.isalive():
@@ -99,7 +101,11 @@ def create_qr(archive, destination):
     importer = zipimport.zipimporter(str(archive))
     module = ModuleType("qr_fixture_application")
     sys.modules[module.__name__] = module
-    exec(importer.get_code("__main__"), module.__dict__)
+    sys.path.insert(0, str(archive))
+    try:
+        exec(importer.get_code("__main__"), module.__dict__)
+    finally:
+        sys.path.pop(0)
     payload = module.Migration(version=1, size=1, index=0, batch_id=1)
     payload.entries.add(name=ACCOUNT, issuer=ISSUER, secret=SECRET, type=2)
     uri = b"otpauth-migration://offline?data=" + base64.b64encode(payload.SerializeToString())
@@ -127,13 +133,16 @@ def verify_encrypted(db):
     content = db.read_bytes()
     assert all(value not in content for value in (ACCOUNT.encode(), ISSUER.encode(), SECRET, SECRET.hex().encode()))
     with closing(sqlite3.connect(db)) as connection:
-        assert connection.execute("SELECT version FROM protection").fetchone() == (2,)
+        assert connection.execute("SELECT version FROM protection").fetchone() == (3,)
         encrypted = connection.execute("SELECT protected FROM accounts WHERE id = 1").fetchone()[0]
+    wrapped_key = db.with_name("vault.key").read_bytes()
+    local_key = win32crypt.CryptUnprotectData(wrapped_key, None, None, None, 1)[1]
+    assert len(local_key) == 32 and local_key not in content and local_key != wrapped_key
     try:
         win32crypt.CryptUnprotectData(encrypted, None, None, None, 1)
     except DPAPIError:
         return
-    raise AssertionError("DPAPI opened the record without its passphrase-derived input")
+    raise AssertionError("An account record did not use the PIN vault format")
 
 
 def read_clipboard():
@@ -208,14 +217,23 @@ def verify_camera(archive):
 def main():
     mode, installed, dependency, qr = sys.argv[1:]
     sys.path.insert(0, dependency)
+    if mode == "seed-legacy":
+        prompts = [(b"Create a vault passphrase: ", OLD_PASSPHRASE),
+                   (b"Confirm the vault passphrase: ", OLD_PASSPHRASE)]
+        assert b"Imported 1" in console(["import", qr], prompts)
+        return
+    if mode == "verify-legacy":
+        assert f"1  {ISSUER} / {ACCOUNT}".encode() in console(["list"], [(OLD_PROMPT, OLD_PASSPHRASE)])
+        return
+
     archive = Path(installed) / "otp.pyz"
     with ZipFile(archive) as bundle:
         assert bundle.testzip() is None and "__main__.pyc" in bundle.namelist()
         assert not any(name.endswith(".py") for name in bundle.namelist())
         assert "otp_tui.pyc" in bundle.namelist()
         assert "otp_clipboard.pyc" in bundle.namelist()
-    password = "Windows解除テスト " + secrets.token_hex(10)
-    incorrect = "Incorrect fixture " + secrets.token_hex(10)
+    password = "0042"
+    incorrect = "8391"
     db = Path(os.environ["LOCALAPPDATA"]) / "AuthenticatorCLI" / "accounts.db"
     if mode == "fresh":
         assert b"No accounts" in console([])
@@ -239,18 +257,22 @@ def main():
         print("PASS: standard setup key, standard QR image and hidden setup link on Windows")
     else:
         previous = db.read_bytes()
-        invalid = console(["list"], [(CREATE, password), (CONFIRM, incorrect)], status=1)
+        legacy = [(OLD_PROMPT, OLD_PASSPHRASE)]
+        wrong_old = console(["list"], [(OLD_PROMPT, "wrong legacy fixture")], status=1)
+        assert b"Wrong vault passphrase" in wrong_old and db.read_bytes() == previous
+        invalid = console(["list"], legacy + [(CREATE, password), (CONFIRM, incorrect)], status=1)
         assert b"confirmation does not match" in invalid and db.read_bytes() == previous
-        result = console(["list"], [(CREATE, password), (CONFIRM, password)])
+        assert not db.with_name("vault.key").exists()
+        result = console(["list"], legacy + [(CREATE, password), (CONFIRM, password)])
         assert f"1  {ISSUER} / {ACCOUNT}".encode() in result
 
     verify_encrypted(db)
     verify_code(password)
     before = db.read_bytes()
     output = console(["show", "1"], [(PROMPT, incorrect)], status=1)
-    assert b"Wrong vault passphrase" in output and b"s remaining)" not in output
+    assert b"Wrong vault PIN" in output and b"s remaining)" not in output
     assert db.read_bytes() == before
-    print(f"PASS: {mode} console, hidden input, protected database, rejected wrong passphrase, valid TOTP")
+    print(f"PASS: {mode} console, hidden PIN, protected database, rejected wrong PIN, valid TOTP")
     if mode == "fresh":
         prepare_emulator(Path(qr).parent / "terminal-emulator")
     else:
@@ -260,7 +282,7 @@ def main():
         assert b"Imported 1" in added
     before = db.read_bytes()
     wrong = console([], [(PROMPT, incorrect)], status=1)
-    assert b"Wrong vault passphrase" in wrong and b"s remaining)" not in wrong
+    assert b"Wrong vault PIN" in wrong and b"s remaining)" not in wrong
     captured = console([], [(PROMPT, password)], interaction=exercise_picker)
     assert captured.count(PROMPT) == 1 and db.read_bytes() == before
     print(f"PASS: {mode} terminal picker unlock, search, arrows, TOTP rollover and quit")
@@ -274,6 +296,13 @@ def main():
 
     verify_archive(archive_command, f"{ISSUER} / {ACCOUNT}".encode())
     print(f"PASS: {mode} archive, unarchive and confirmed purge")
+    if mode == "fresh":
+        before_lock = db.read_bytes()
+        for attempt in range(3):
+            expected = b"Wrong vault PIN" if attempt < 2 else b"1800 seconds"
+            assert expected in console(["list"], [(PROMPT, incorrect)], status=1)
+        assert b"Too many incorrect PIN attempts" in console(["list"], [(PROMPT, password)], status=1)
+        assert db.read_bytes() == before_lock
 
 
 if __name__ == "__main__":

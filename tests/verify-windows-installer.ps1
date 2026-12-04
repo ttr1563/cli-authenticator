@@ -50,7 +50,7 @@ function Invoke-TestInstall {
 
 try {
     $baseline = Join-Path $tempRoot 'baseline.ps1'
-    Download-VerifiedFile 'https://raw.githubusercontent.com/ttr1563/cli-authenticator/8d0d13ae8b9312a6389c7a4904dac7c2d35915c5/docs/install.ps1' $baseline '348508ea751b20304161a5273411915b0935e9b2efcdc5eb28596b9994740aff'
+    Download-VerifiedFile 'https://raw.githubusercontent.com/ttr1563/cli-authenticator/e7e034ff0ccae6c6806707e96ebd7d6030b3e4d8/docs/install.ps1' $baseline '3810979eaa9a8b2d45b1b3ee2940629da4764a1da905a1dd24de4b67a195bce7'
 
     $candidate = Join-Path $repo 'docs\install.ps1'
     if ($env:WINDOWS_VERIFY_PUBLISHED -eq 'true') {
@@ -90,8 +90,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Fresh installation, terminal or security checks failed.' }
 
     $upgrade = Set-TestProfile 'upgrade profile'
-    Invoke-TestInstall $baseline $upgrade '1.1.0'
-    otp import $qr
+    Invoke-TestInstall $baseline $upgrade '1.5.0'
+    $baselineApp = Join-Path $upgrade '1.5.0'
+    & (Join-Path $baselineApp 'runtime\python.exe') -I -B $test seed-legacy $baselineApp $pty $qr
     if ($LASTEXITCODE -ne 0) { throw 'Installing and registering on the old version failed.' }
     $accountFolder = Join-Path $env:LOCALAPPDATA 'AuthenticatorCLI'
     $db = Join-Path $accountFolder 'accounts.db'
@@ -112,8 +113,9 @@ try {
     $restoredVault = Join-Path $env:LOCALAPPDATA 'AuthenticatorCLI'
     $null = New-Item -ItemType Directory -Path $restoredVault
     Copy-Item -LiteralPath $backup -Destination (Join-Path $restoredVault 'accounts.db')
-    & (Join-Path $upgrade '1.1.0\otp.cmd') list | Out-String -OutVariable restoredList | Out-Null
-    if ($LASTEXITCODE -ne 0 -or $restoredList -notmatch '1\s+CLI Authenticator Test / account@example.invalid') {
+    $env:Path = "$baselineApp;$env:Path"
+    & (Join-Path $baselineApp 'runtime\python.exe') -I -B $test verify-legacy $baselineApp $pty $qr
+    if ($LASTEXITCODE -ne 0) {
         throw 'The pre-upgrade database could not be restored.'
     }
     Write-Host 'PASS: PowerShell fresh install, upgrade, reinstall and same-user vault restore'

@@ -123,9 +123,9 @@ sh install.sh
             <div class="snippet">
               <button class="copy" type="button" hidden>コピー</button>
               <pre tabindex="0"><code>sudo dnf install \
-  "https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-1.5.0-1.$(uname -m).rpm"</code></pre>
+  "https://github.com/ttr1563/cli-authenticator/releases/download/v1.6.0/cli-authenticator-1.6.0-1.$(uname -m).rpm"</code></pre>
             </div>
-            <p><code>yum</code> を使う環境では <code>dnf</code> を置き換えます。RPM署名を必須にしている環境では、<a href="#shell">シェルインストーラー</a>を使います。<a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/RPM-SHA256SUMS.txt">RPMのSHA-256</a></p>
+            <p><code>yum</code> を使う環境では <code>dnf</code> を置き換えます。RPM署名を必須にしている環境では、<a href="#shell">シェルインストーラー</a>を使います。<a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.6.0/RPM-SHA256SUMS.txt">RPMのSHA-256</a></p>
           </div>
         </details>
         <p class="visually-hidden" id="copy-status" role="status"></p>
@@ -141,15 +141,23 @@ sh install.sh
         <article id="register">
           <h3>サービスの2段階認証を登録する</h3>
           <p>サービスの認証設定を開き、セットアップキー、登録リンク、設定用QRのいずれかを用意します。</p>
-          <p>初回は保管庫の解除用パスフレーズを設定します。Windowsは15文字以上、macOS・Linuxは1文字以上です。英数字や記号を自由に組み合わせられます。<code>Create a vault passphrase</code> で設定し、<code>Confirm the vault passphrase</code> で同じ内容を入力します。</p>
+          <p>初回の登録時に、<a href="#vault-unlock">保管庫の解除方法</a>を設定します。</p>
           <dl>
             <div><dt><code>otp add</code></dt><dd>セットアップキーや <code>otpauth://totp</code> リンクを非表示の入力欄に入力します。</dd></div>
             <div><dt><code>otp import</code></dt><dd>ブラウザーに端末内のカメラページが開きます。そこでカメラを許可し、設定用QRを読み取ります。PNG・JPEG画像は <code>otp import setup.png</code> のように指定すると、ターミナルから読み取れます。</dd></div>
           </dl>
         </article>
+        <article id="vault-unlock">
+          <h3>保管庫の解除</h3>
+          <p><strong>v1.6.0</strong>では、Windows・macOS・Linuxの初回設定と普段の解除に数字4桁のPINを使います。PINを3回間違えると30分待機します。</p>
+          <p>既に使っている場合は、PIN対応版への更新後の初回だけ、これまでのパスフレーズを入力してからPINを設定します。保存済みの認証情報を旧パスフレーズで読み出し、新しい解除方式に切り替えて引き継ぐためです。切り替え後の保管庫はPIN対応版で開いてください。</p>
+          <aside aria-label="旧バージョンについての注意">
+            <p><strong>v1.5.0を使う場合</strong>は、従来のパスフレーズが必要です。新規に設定するときは、Windowsは15文字以上、macOS・Linuxは1文字以上です。英数字や記号を自由に組み合わせられます。<code>Create a vault passphrase</code> に入力し、<code>Confirm the vault passphrase</code> に同じ内容を入力します。</p>
+          </aside>
+        </article>
         <article id="terminal-ui">
           <h3>対話画面（TUI）でコードを見る</h3>
-          <p>アカウントを登録したら、ターミナルで引数なしの <code>otp</code> を実行し、解除用パスフレーズを入力します。一覧で選んだアカウントのワンタイムコードが <code>Code</code> に表示され、残り秒数とともに自動で更新されます。</p>
+          <p>アカウントを登録したら、ターミナルで引数なしの <code>otp</code> を実行して、<a href="#vault-unlock">保管庫を解除</a>します。一覧で選んだアカウントのワンタイムコードが <code>Code</code> に表示され、残り秒数とともに自動で更新されます。</p>
           <dl>
             <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>一覧のアカウントを選びます。<kbd>Home</kbd>／<kbd>End</kbd> で先頭・末尾へ、<kbd>Page Up</kbd>／<kbd>Page Down</kbd> でページ単位に移動します。</dd></div>
             <div><dt><kbd>/</kbd></dt><dd><code>Search</code> にアカウント名やサービス名の一部を入力します。<kbd>Enter</kbd> で絞り込んだ一覧に戻り、一覧で <kbd>Esc</kbd> を押すと検索を解除します。</dd></div>
@@ -207,33 +215,33 @@ $ otp show 2
         <dl class="downloads">
           <div>
             <dt>Windows <small>10 / 11</small></dt>
-            <dd><a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-windows-x64.zip">x64 ZIP</a></dd>
+            <dd><a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.6.0/cli-authenticator-windows-x64.zip">x64 ZIP</a></dd>
           </div>
           <div>
             <dt>macOS <small>11以降</small></dt>
             <dd>
-              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-macos-apple-silicon.tar.gz">Appleシリコン</a>
-              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-macos-intel.tar.gz">Intel</a>
+              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.6.0/cli-authenticator-macos-apple-silicon.tar.gz">Appleシリコン</a>
+              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.6.0/cli-authenticator-macos-intel.tar.gz">Intel</a>
             </dd>
           </div>
           <div>
             <dt>Linux <small>glibc 2.28以降</small></dt>
             <dd>
-              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-linux-x64.tar.gz">x64</a>
-              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/cli-authenticator-linux-arm64.tar.gz">ARM64</a>
+              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.6.0/cli-authenticator-linux-x64.tar.gz">x64</a>
+              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.6.0/cli-authenticator-linux-arm64.tar.gz">ARM64</a>
             </dd>
           </div>
         </dl>
         <p class="release-links">
-          <a href="https://github.com/ttr1563/cli-authenticator/releases/tag/v1.5.0">リリースノート</a>
-          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.5.0/SHA256SUMS.txt">SHA-256</a>
+          <a href="https://github.com/ttr1563/cli-authenticator/releases/tag/v1.6.0">リリースノート</a>
+          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.6.0/SHA256SUMS.txt">SHA-256</a>
         </p>
       </div>
     </section>
   </main>
 
   <footer class="shell site-footer">
-    <p>認証情報は端末内で暗号化します。Windowsではユーザーと解除用パスフレーズ、macOS・Linuxではパスフレーズで保護します。カメラ取り込みも端末内で行います。</p>
+    <p>認証情報は端末内で暗号化します。カメラ取り込みも端末内で行います。</p>
     <a href="https://github.com/ttr1563/cli-authenticator/blob/main/LICENSE">MIT License</a>
   </footer>
 </body>
