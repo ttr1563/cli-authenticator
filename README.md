@@ -8,7 +8,7 @@ WindowsではPowerShellから導入できます。macOS・Linuxでは、OSに応
 
 OSに合うファイルをダウンロードして展開し、そのフォルダーで `.\otp.cmd --help`（Windows PowerShell）または `./otp --help`（macOS・Linux）を実行して起動を確認できます。必要な実行環境は同梱されています。
 
-Windowsでは初回に15文字以上の解除用パスフレーズを設定します。旧版から更新すると、登録済みのアカウントとIDを引き継げます。パスフレーズを忘れた場合は、元の認証アプリや各サービスの復旧コードから再設定してください。
+v1.6.0以降では、Windows・macOS・Linuxの保管庫を数字4桁のPINで解除します。以前のパスフレーズ方式から更新するときは、従来の方法で保管庫を開いてからPINを設定します。 [解除・移行手順](https://ttr1563.github.io/cli-authenticator/#vault-unlock)
 
 各サービスのセットアップキー・登録リンクは `otp add` で登録します。設定用QRは `otp import` でカメラまたはPNG・JPEGから読み取ります。登録したら `otp list` でIDを確認し、`otp show 1` のように実行します。
 

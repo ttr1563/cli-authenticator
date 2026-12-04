@@ -23,6 +23,29 @@ case "$(uname -s):$(uname -m)" in
   *) fail 'Use the OS-specific download at https://ttr1563.github.io/cli-authenticator/.' ;;
 esac
 
+current=
+if [ "$#" -ne 0 ]; then
+  [ "$#" -eq 4 ] && [ "$1" = '--update' ] || fail 'Unexpected installer arguments.'
+  version=$2
+  checksum=$3
+  current=$4
+  case "$version:$current" in *[!0123456789.:]*) fail 'An update requires a newer stable version.' ;; esac
+  LC_ALL=C awk -v to="$version" -v from="$current" '
+    BEGIN {
+      pattern = "^(0|[1-9][0-9]{0,5})([.](0|[1-9][0-9]{0,5})){2}$"
+      if (to !~ pattern || from !~ pattern) exit 1
+      split(to, target, ".")
+      split(from, current, ".")
+      for (i = 1; i <= 3; i++) {
+        if (target[i] + 0 != current[i] + 0) exit !(target[i] + 0 > current[i] + 0)
+      }
+      exit 1
+    }
+  ' || fail 'An update requires a newer stable version.'
+  [ "${#checksum}" -eq 64 ] || fail 'An update requires a SHA-256 checksum.'
+  case "$checksum" in *[!0123456789abcdef]*) fail 'An update requires a SHA-256 checksum.' ;; esac
+fi
+
 : "${HOME:?HOME must point to your user directory}"
 root="$HOME/.local/opt/cli-authenticator"
 bindir="$HOME/.local/bin"
@@ -48,10 +71,22 @@ cleanup() {
 trap cleanup 0
 trap 'exit 1' HUP INT TERM
 
+if [ -n "$current" ]; then
+  expected=$(printf 'exec "$HOME/.local/opt/cli-authenticator/%s/otp" "$@"\n' "$current")
+  [ ! -L "$launcher" ] && [ -f "$launcher" ] && grep -Fxq "$marker" "$launcher" &&
+    grep -Fxq "$expected" "$launcher" ||
+    fail 'The active installation changed. Run otp update again from the active launcher.'
+fi
+
+verify_installation() {
+  [ -x "$1/otp" ] && "$1/otp" --help >/dev/null || return 1
+  [ -z "$current" ] || [ "$("$1/otp" --version)" = "CLI Authenticator $version" ]
+}
+
 if [ -L "$target" ] || [ -e "$target" ]; then
   [ ! -L "$target" ] && [ -d "$target" ] &&
     [ -f "$target/.archive-sha256" ] && grep -Fxq "$checksum" "$target/.archive-sha256" &&
-    "$target/otp" --help >/dev/null || fail "Existing installation at $target could not be verified."
+    verify_installation "$target" || fail "Existing installation at $target could not be verified."
 else
   scratch=$(mktemp -d "$root/.install.XXXXXX")
   filename="cli-authenticator-$platform.tar.gz"
@@ -69,8 +104,8 @@ else
   fi
 
   tar -xzf "$scratch/$filename" -C "$scratch"
-  "$scratch/cli-authenticator/otp" --help >/dev/null ||
-    fail 'The bundled executable could not start on this computer.'
+  verify_installation "$scratch/cli-authenticator" ||
+    fail 'The bundled executable could not be verified on this computer.'
   printf '%s\n' "$checksum" > "$scratch/cli-authenticator/.archive-sha256"
   mv "$scratch/cli-authenticator" "$target"
 fi

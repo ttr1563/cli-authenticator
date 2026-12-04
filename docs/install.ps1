@@ -1,4 +1,6 @@
 #requires -Version 5.1
+param([string]$UpdateVersion, [string]$UpdateSha256, [string]$CurrentVersion)
+
 $ErrorActionPreference = 'Stop'
 
 function Get-UpdatedPath {
@@ -60,21 +62,32 @@ public static extern IntPtr SendMessageTimeout(
 }
 
 function Confirm-OtpLaunch {
-    param([string]$Folder)
+    param([string]$Folder, [string]$ExpectedVersion)
 
     $launcher = Join-Path $Folder 'otp.cmd'
     & $launcher --help | Out-Null
     if ($LASTEXITCODE -ne 0) {
         throw 'The bundled CLI could not start on this computer.'
     }
+    if ($ExpectedVersion) {
+        $actual = & $launcher --version
+        if ($LASTEXITCODE -ne 0 -or $actual -cne "CLI Authenticator $ExpectedVersion") {
+            throw 'The bundled CLI version did not match.'
+        }
+    }
 }
 
 function Install-PortableOtp {
-    param([string]$Root)
+    param([string]$Root, [string]$TargetVersion, [string]$TargetSha256, [string]$FromVersion)
 
     $version = '1.6.0'
     $archiveUrl = 'https://github.com/ttr1563/cli-authenticator/releases/download/v1.6.0/cli-authenticator-windows-x64.zip'
     $expectedHash = 'abcc2c7c9aea69f5c85a494d7b481172b748952621c5f557ab1776593c22728c'
+    if ($FromVersion) {
+        $version = $TargetVersion
+        $expectedHash = $TargetSha256
+        $archiveUrl = "https://github.com/ttr1563/cli-authenticator/releases/download/v$version/cli-authenticator-windows-x64.zip"
+    }
     $destination = Join-Path $Root $version
     $bin = Join-Path $Root 'bin'
     $shim = Join-Path $bin 'otp.cmd'
@@ -93,13 +106,23 @@ function Install-PortableOtp {
     $scratch = Join-Path $Root ('.tmp-' + [IO.Path]::GetRandomFileName())
     $pendingShim = Join-Path $bin ('.otp-' + [Guid]::NewGuid().ToString('N') + '.cmd')
     try {
+        if ($FromVersion) {
+            $expected = '"%~dp0..\{0}\runtime\python.exe" -I -B "%~dp0..\{0}\otp.pyz" %*' -f $FromVersion
+            if (-not (Test-Path -LiteralPath $shim -PathType Leaf)) {
+                throw 'The active installation changed. Run otp update again from the active launcher.'
+            }
+            $active = Get-Content -LiteralPath $shim
+            if ($active -cnotcontains $marker -or $active -cnotcontains $expected) {
+                throw 'The active installation changed. Run otp update again from the active launcher.'
+            }
+        }
         if (Test-Path -LiteralPath $destination) {
             $record = Join-Path $destination '.archive-sha256'
             if (-not (Test-Path -LiteralPath $record -PathType Leaf) -or
                 (Get-Content -LiteralPath $record -Raw).Trim() -ine $expectedHash) {
                 throw "Existing installation at $destination could not be verified."
             }
-            Confirm-OtpLaunch $destination
+            Confirm-OtpLaunch $destination $TargetVersion
         } else {
             $null = [IO.Directory]::CreateDirectory($scratch)
             $archive = Join-Path $scratch 'cli-authenticator.zip'
@@ -110,7 +133,7 @@ function Install-PortableOtp {
             $expanded = Join-Path $scratch 'expanded'
             Expand-Archive -LiteralPath $archive -DestinationPath $expanded
             $application = Join-Path $expanded 'cli-authenticator'
-            Confirm-OtpLaunch $application
+            Confirm-OtpLaunch $application $TargetVersion
             [IO.File]::WriteAllText((Join-Path $application '.archive-sha256'), $expectedHash)
             [IO.Directory]::Move($application, $destination)
         }
@@ -150,6 +173,16 @@ if (-not $env:LOCALAPPDATA) {
 }
 
 $root = Join-Path $env:LOCALAPPDATA 'Programs\CLIAuthenticator'
+if ($PSBoundParameters.Count -gt 0) {
+    $pattern = '\A(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2}\z'
+    if ($UpdateVersion -notmatch $pattern -or $CurrentVersion -notmatch $pattern -or
+        [version]$UpdateVersion -le [version]$CurrentVersion -or $UpdateSha256 -cnotmatch '\A[0-9a-f]{64}\z') {
+        throw 'An update requires a newer stable version and its SHA-256 checksum.'
+    }
+    $null = Install-PortableOtp $root $UpdateVersion $UpdateSha256 $CurrentVersion
+    return
+}
+
 $existing = Get-Command otp -ErrorAction SilentlyContinue
 if ($existing -and ($existing.CommandType -ne 'Application' -or
     $existing.Source -ine (Join-Path $root 'bin\otp.cmd'))) {

@@ -182,6 +182,12 @@ $ otp show 2
           </figure>
           <p><code>otp show 2</code> はID 2のコード（登録設定に応じて6桁または8桁）と、切り替わるまでの残り秒数を1回表示して終了します。時間が切れたら同じコマンドをもう一度実行します。コードが合わない場合は、端末の時刻自動同期を確認してください。</p>
         </article>
+        <article id="update">
+          <h3>新版を確認・導入する</h3>
+          <p>更新コマンドに対応した版では、<code>otp --version</code> で現在の版、<code>otp update --list</code> でこの端末向けの新しい安定版を確認できます。</p>
+          <p><code>otp update</code> は最新の安定版、<code>otp update --version バージョン番号</code> は指定した新しい版を選びます。PowerShell・シェルで導入した場合は配布ファイルを検証して切り替えます。Homebrew・RPM・手動展開の場合は導入方法に応じた手順が表示されます。</p>
+          <p>v1.6.0以前からは<a href="#install">最初に使った導入方法</a>で更新してください。更新コマンドは保管庫を開かず、PINは通常の操作をするときに入力します。</p>
+        </article>
         <article id="commands">
           <h3>コマンド一覧</h3>
           <dl>
@@ -195,6 +201,7 @@ $ otp show 2
             <div><dt><code>otp list --archived</code></dt><dd>退避中のアカウントとIDを表示します。</dd></div>
             <div><dt><code>otp unarchive ID</code></dt><dd>退避中のアカウントを同じIDで通常一覧に戻します。</dd></div>
             <div><dt><code>otp purge ID</code></dt><dd>退避中のアカウントを保管庫から削除します。確認欄に同じIDを入力します。</dd></div>
+            <div><dt><code>otp update --list</code></dt><dd><a href="#update">利用できる新しい版</a>を表示します。</dd></div>
             <div><dt><code>otp --help</code></dt><dd>利用できるコマンドを表示します。詳細は <code>otp import --help</code> のように、調べたいコマンド名に続けて指定します。</dd></div>
           </dl>
         </article>
