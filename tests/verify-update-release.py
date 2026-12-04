@@ -172,7 +172,8 @@ def run_scenario(scratch, baseline, old_launcher, target, delta, terminal_suppor
             command = [os.environ["COMSPEC"], "/d", "/c", "otp", *args]
         else:
             command = [str(launcher), *args]
-        result = subprocess.run(command, capture_output=True, text=True, timeout=120, cwd=scratch)
+        result = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True,
+                                text=True, timeout=120, cwd=scratch)
         assert result.returncode == status, (args, result.returncode, result.stdout, result.stderr)
         return result.stdout + result.stderr
 
@@ -196,7 +197,8 @@ def run_scenario(scratch, baseline, old_launcher, target, delta, terminal_suppor
     verify_current(CURRENT)
     listing.write_text(json.dumps([release(FIRST, filename, assets[LATEST][1])]), encoding="utf-8")
     transport_for(FIRST, assets[LATEST][0])
-    assert "could not complete" in invoke("update", "--version", FIRST, status=1).lower()
+    expected = "bundled cli version did not match" if WINDOWS else "bundled executable could not be verified"
+    assert expected in invoke("update", "--version", FIRST, status=1).lower()
     verify_current(CURRENT)
 
     listing.write_text(json.dumps(releases), encoding="utf-8")

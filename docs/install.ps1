@@ -131,7 +131,8 @@ function Install-PortableOtp {
                 throw 'Download checksum did not match.'
             }
             $expanded = Join-Path $scratch 'expanded'
-            Expand-Archive -LiteralPath $archive -DestinationPath $expanded
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            [IO.Compression.ZipFile]::ExtractToDirectory($archive, $expanded)
             $application = Join-Path $expanded 'cli-authenticator'
             Confirm-OtpLaunch $application $TargetVersion
             [IO.File]::WriteAllText((Join-Path $application '.archive-sha256'), $expectedHash)
