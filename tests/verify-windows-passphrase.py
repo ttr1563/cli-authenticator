@@ -218,13 +218,17 @@ def verify_camera(archive):
 def main():
     mode, installed, dependency, qr = sys.argv[1:]
     sys.path.insert(0, dependency)
+    password = "0042"
+    db = Path(os.environ["LOCALAPPDATA"]) / "AuthenticatorCLI" / "accounts.db"
     if mode == "seed-legacy":
-        prompts = [(b"Create a vault passphrase: ", OLD_PASSPHRASE),
-                   (b"Confirm the vault passphrase: ", OLD_PASSPHRASE)]
-        assert b"Imported 1" in console(["import", qr], prompts)
+        from legacy_vault_fixture import seed_vault
+
+        seed_vault(db.parent, OLD_PASSPHRASE, ACCOUNT, ISSUER, SECRET)
         return
     if mode == "verify-legacy":
-        assert f"1  {ISSUER} / {ACCOUNT}".encode() in console(["list"], [(OLD_PROMPT, OLD_PASSPHRASE)])
+        prompts = [(OLD_PROMPT, OLD_PASSPHRASE), (CREATE, password), (CONFIRM, password)]
+        assert f"1  {ISSUER} / {ACCOUNT}".encode() in console(["list"], prompts)
+        verify_code(password)
         return
 
     archive = Path(installed) / "otp.pyz"
@@ -233,9 +237,7 @@ def main():
         assert not any(name.endswith(".py") for name in bundle.namelist())
         assert "otp_tui.pyc" in bundle.namelist()
         assert "otp_clipboard.pyc" in bundle.namelist()
-    password = "0042"
     incorrect = "8391"
-    db = Path(os.environ["LOCALAPPDATA"]) / "AuthenticatorCLI" / "accounts.db"
     if mode == "fresh":
         assert b"No accounts" in console([])
         create_qr(archive, Path(qr))

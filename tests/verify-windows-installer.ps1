@@ -50,7 +50,7 @@ function Invoke-TestInstall {
 
 try {
     $baseline = Join-Path $tempRoot 'baseline.ps1'
-    Download-VerifiedFile 'https://raw.githubusercontent.com/ttr1563/cli-authenticator/e7e034ff0ccae6c6806707e96ebd7d6030b3e4d8/docs/install.ps1' $baseline '3810979eaa9a8b2d45b1b3ee2940629da4764a1da905a1dd24de4b67a195bce7'
+    Download-VerifiedFile 'https://raw.githubusercontent.com/ttr1563/cli-authenticator/9545fdf6940b934fcae4f867a3db187ed4b2e075/docs/install.ps1' $baseline 'd637b65497f9667fc6209aa990096ccc65e9c85d6c64223d52e1c7fe65dc64f4'
 
     $candidate = Join-Path $repo 'docs\install.ps1'
     if ($env:WINDOWS_VERIFY_PUBLISHED -eq 'true') {
@@ -95,10 +95,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Fresh installation, terminal or security checks failed.' }
 
     $upgrade = Set-TestProfile 'upgrade profile'
-    Invoke-TestInstall $baseline $upgrade '1.5.0'
-    $baselineApp = Join-Path $upgrade '1.5.0'
+    Invoke-TestInstall $baseline $upgrade '1.6.0'
+    $baselineApp = Join-Path $upgrade '1.6.0'
     & (Join-Path $baselineApp 'runtime\python.exe') -I -B $test seed-legacy $baselineApp $pty $qr
-    if ($LASTEXITCODE -ne 0) { throw 'Installing and registering on the old version failed.' }
+    if ($LASTEXITCODE -ne 0) { throw 'Creating the legacy vault fixture failed.' }
     $accountFolder = Join-Path $env:LOCALAPPDATA 'AuthenticatorCLI'
     $db = Join-Path $accountFolder 'accounts.db'
     $backup = Join-Path $tempRoot 'before-upgrade.db'
