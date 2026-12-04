@@ -140,10 +140,11 @@ sh install.sh
       <div class="guide-steps">
         <article id="register">
           <h3>サービスの2段階認証を登録する</h3>
-          <p>サービスの認証設定を開き、セットアップキー、登録リンク、設定用QRのいずれかを用意します。初回は解除用パスフレーズを設定します。Windowsでは15文字以上です。</p>
+          <p>サービスの認証設定を開き、セットアップキー、登録リンク、設定用QRのいずれかを用意します。</p>
+          <p>初回は保管庫の解除用パスフレーズを設定します。Windowsは15文字以上、macOS・Linuxは1文字以上です。英数字や記号を自由に組み合わせられます。<code>Create a vault passphrase</code> で設定し、<code>Confirm the vault passphrase</code> で同じ内容を入力します。</p>
           <dl>
             <div><dt><code>otp add</code></dt><dd>セットアップキーや <code>otpauth://totp</code> リンクを非表示の入力欄に入力します。</dd></div>
-            <div><dt><code>otp import</code></dt><dd>設定用QRをカメラで読み取ります。PNG・JPEG画像は <code>otp import setup.png</code> のように指定します。</dd></div>
+            <div><dt><code>otp import</code></dt><dd>ブラウザーに端末内のカメラページが開きます。そこでカメラを許可し、設定用QRを読み取ります。PNG・JPEG画像は <code>otp import setup.png</code> のように指定すると、ターミナルから読み取れます。</dd></div>
           </dl>
         </article>
         <article id="terminal-ui">
@@ -178,7 +179,7 @@ $ otp show 2
           <dl>
             <div><dt><code>otp</code></dt><dd><a href="#terminal-ui">対話画面を開き</a>、選んだアカウントのコードを自動更新します。</dd></div>
             <div><dt><code>otp add</code></dt><dd>セットアップキーや登録リンクで1件登録します。キーを使う場合はアカウント名を入力し、サービス名は任意で設定します。</dd></div>
-            <div><dt><code>otp import</code></dt><dd>カメラでQRを読み取ります。カメラの既定番号は0です。別のカメラは <code>otp import --camera 1</code>、画像ファイルは <code>otp import setup.png</code> のように指定します。</dd></div>
+            <div><dt><code>otp import</code></dt><dd>端末内のカメラページをブラウザーで開きます。カメラの既定番号は0です。別のカメラは <code>otp import --camera 1</code>、画像ファイルは <code>otp import setup.png</code> のように指定します。</dd></div>
             <div><dt><code>otp list</code></dt><dd>通常一覧のアカウントのIDと名前を表示します。</dd></div>
             <div><dt><code>otp show ID</code></dt><dd>指定した1件の現在のワンタイムコードを表示します。</dd></div>
             <div><dt><code>otp remove ID</code></dt><dd>指定した1件をこの端末から削除します。確認メッセージが出たら、同じIDを入力します。</dd></div>
