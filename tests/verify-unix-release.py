@@ -337,7 +337,7 @@ def main():
         launcher = user_dir / ".local/bin/otp"
         assert (installed / ".archive-sha256").read_text().strip() == asset["sha256"]
         verify_cli(launcher, installed, scratch, environment, target)
-        verify_legacy_pin_migration(launcher, scratch, environment, target)
+        verify_legacy_pin_migration(installed / "otp", scratch, environment, target)
         verify_homebrew(target, candidate, remote, archive, scratch)
     print(f"PASS: {target} bundled runtime, setup key, QR, URI, Google migration and encrypted vault")
 

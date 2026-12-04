@@ -84,7 +84,8 @@ def console(args, prompts=(), status=0, interaction=None):
             time.sleep(0.05)
         visible = TERMINAL_ESCAPE.sub(b"", output)
         assert next_prompt is None and not process.isalive(), f"Console timeout during {description}"
-        assert process.exitstatus == status, (description, process.exitstatus)
+        diagnostic = [line for line in visible.splitlines() if line.startswith(b"otp: ")]
+        assert process.exitstatus == status, (description, process.exitstatus, diagnostic)
         assert all(label + answer.encode("utf-8") not in visible for label, answer in prompts
                    if label in (PROMPT, CREATE, CONFIRM, OLD_PROMPT, SETUP)), "Secret input was echoed"
         assert OLD_PASSPHRASE.encode() not in visible, "Legacy passphrase was echoed"
