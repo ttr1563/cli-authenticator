@@ -151,9 +151,6 @@ sh install.sh
           <h3>保管庫の解除</h3>
           <p><strong>v1.6.0以降</strong>では、Windows・macOS・Linuxの初回設定と普段の解除に数字4桁のPINを使います。PINを3回間違えると30分待機します。</p>
           <p>既に使っている場合は、PIN対応版への更新後の初回だけ、これまでのパスフレーズを入力してからPINを設定します。保存済みの認証情報を旧パスフレーズで読み出し、新しい解除方式に切り替えて引き継ぐためです。切り替え後の保管庫はPIN対応版で開いてください。</p>
-          <aside aria-label="旧バージョンについての注意">
-            <p><strong>v1.5.0を使う場合</strong>は、従来のパスフレーズが必要です。新規に設定するときは、Windowsは15文字以上、macOS・Linuxは1文字以上です。英数字や記号を自由に組み合わせられます。<code>Create a vault passphrase</code> に入力し、<code>Confirm the vault passphrase</code> に同じ内容を入力します。</p>
-          </aside>
         </article>
         <article id="terminal-ui">
           <h3>対話画面（TUI）でコードを見る</h3>
