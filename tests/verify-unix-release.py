@@ -230,32 +230,23 @@ def verify_cli(launcher, installed, scratch, environment, target):
 def verify_legacy_pin_migration(launcher, scratch, environment, target):
     baseline = scratch / "legacy"
     baseline.mkdir()
-    pins = baseline / "release-assets.json"
-    revision = "e7e034ff0ccae6c6806707e96ebd7d6030b3e4d8"
-    download(f"https://raw.githubusercontent.com/ttr1563/cli-authenticator/{revision}/packaging/release-assets.json",
-             pins, "7fa87bc71b3289ba9f77ce28899a5f4d7a79b166876fc833b546ec6ed77f75c4")
-    asset = json.loads(pins.read_text(encoding="utf-8"))["assets"][target]
-    archive = baseline / asset["file"]
-    download(f"{RELEASES}v1.5.0/{asset['file']}", archive, asset["sha256"])
-    subprocess.run(["tar", "-xzf", archive], cwd=baseline, check=True)
-    old = baseline / "cli-authenticator/otp"
     home = baseline / "home"
     home.mkdir()
     env = dict(environment, HOME=str(home), XDG_DATA_HOME=str(home / "data"))
-    create = [(b"Create a vault passphrase: ", PASSPHRASE), (b"Confirm the vault passphrase: ", PASSPHRASE)]
-    old_unlock = [(b"Vault passphrase: ", PASSPHRASE)]
-    assert b"Imported 1" in terminal(old, ["add"], create + [(SETUP, LINK)], env)
-    assert b"Account archived" in terminal(old, ["archive", "1"], old_unlock, env)
     directory = home / ("Library/Application Support/AuthenticatorCLI" if target.startswith("macos-")
                         else "data/authenticator-cli")
+    bundled = launcher.parent / "runtime/bin/python3.12"
+    subprocess.run([bundled, "-I", "-B", ROOT / "tests/legacy_vault_fixture.py", directory],
+                   check=True, env=env)
     db = directory / "accounts.db"
     original = db.read_bytes()
+    old_unlock = [(b"Vault passphrase: ", PASSPHRASE)]
     mismatch = [CREATE_PIN[0], (CREATE_PIN[1][0], b"0043")]
     assert b"PIN confirmation does not match" in terminal(launcher, ["list"], old_unlock + mismatch, env, status=1)
     assert db.read_bytes() == original and not (directory / "vault.key").exists()
     assert b"1  Fixture / qr@example.invalid" in terminal(launcher, ["list", "--archived"], old_unlock + CREATE_PIN, env)
     assert b"1  Fixture / qr@example.invalid" in terminal(launcher, ["list", "--archived"], PROMPTS, env)
-    print(f"PASS: {target} v1.5.0 passphrase migration, failed confirmation preservation and archive IDs")
+    print(f"PASS: {target} legacy passphrase migration, failed confirmation preservation and archive IDs")
 
 
 def candidate_transport(scratch, remote, artifact, environment):
