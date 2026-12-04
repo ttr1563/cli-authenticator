@@ -45,7 +45,7 @@ permalink: /
         </div>
       </div>
 
-      <figure class="terminal">
+      <figure class="terminal" id="terminal-demo">
         <div class="demo" aria-label="対話画面の操作デモ" role="group">
           <div class="terminal-bar">
             <code>$ otp</code>
@@ -146,10 +146,20 @@ sh install.sh
             <div><dt><code>otp import</code></dt><dd>設定用QRをカメラで読み取ります。PNG・JPEG画像は <code>otp import setup.png</code> のように指定します。</dd></div>
           </dl>
         </article>
+        <article id="terminal-ui">
+          <h3>対話画面（TUI）でコードを見る</h3>
+          <p>アカウントを登録したら、ターミナルで引数なしの <code>otp</code> を実行し、解除用パスフレーズを入力します。一覧で選んだアカウントのワンタイムコードが <code>Code</code> に表示され、残り秒数とともに自動で更新されます。</p>
+          <dl>
+            <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>一覧のアカウントを選びます。<kbd>Home</kbd>／<kbd>End</kbd> で先頭・末尾へ、<kbd>Page Up</kbd>／<kbd>Page Down</kbd> でページ単位に移動します。</dd></div>
+            <div><dt><kbd>/</kbd></dt><dd><code>Search</code> にアカウント名やサービス名の一部を入力します。<kbd>Enter</kbd> で絞り込んだ一覧に戻り、一覧で <kbd>Esc</kbd> を押すと検索を解除します。</dd></div>
+            <div><dt><kbd>c</kbd> または <code>[Copy]</code></dt><dd>クリップボードが使えるデスクトップでは、一覧で <kbd>c</kbd> を押すか <code>[Copy]</code> をクリックすると、選んだコードだけをコピーできます。</dd></div>
+            <div><dt><kbd>q</kbd></dt><dd>一覧から対話画面を閉じます。</dd></div>
+          </dl>
+          <p>Linuxデスクトップでコピーするには、Waylandの <code>wl-copy</code> またはX11の <code>xclip</code> を使います。SSHでは画面に表示されたコードを確認できます。</p>
+          <p><a href="#terminal-demo">操作デモで試す</a></p>
+        </article>
         <article id="show-code">
-          <h3>一覧から選んでコードを表示する</h3>
-          <p><code>otp</code> を引数なしで起動して解除すると、上下キーでアカウントを選べます。選んだ1件のコードと残り時間が自動で更新されます。<code>/</code> で検索し、Enterで一覧に戻ります。<code>q</code> で終了します。</p>
-          <p>Home／Endで一覧の先頭・末尾へ移動し、Page Up／Page Downで1ページずつ移動します。デスクトップでクリップボードが利用できる場合は、<code>c</code> または <code>[Copy]</code> で選択中のコードをコピーします。LinuxではWaylandの <code>wl-copy</code> またはX11の <code>xclip</code> を使います。SSHでは画面のコードを確認できます。</p>
+          <h3>コマンドで一覧・コードを表示する</h3>
           <p><code>otp list</code> は、この端末の通常一覧にあるアカウントをID順に表示します。表示するのは、各行の先頭の登録ID、サービス名（登録がある場合）、アカウント名だけです。</p>
           <p>ワンタイムコードを見るには <code>otp show ID</code> を使います。IDの指定は必須です。たとえば下の一覧で <code>work@example.invalid</code> のコードを見る場合は <code>otp show 2</code> を実行します。</p>
           <figure class="snippet command-example">
@@ -166,7 +176,7 @@ $ otp show 2
         <article id="commands">
           <h3>コマンド一覧</h3>
           <dl>
-            <div><dt><code>otp</code></dt><dd>対話画面を開き、選んだアカウントのコードを自動更新します。</dd></div>
+            <div><dt><code>otp</code></dt><dd><a href="#terminal-ui">対話画面を開き</a>、選んだアカウントのコードを自動更新します。</dd></div>
             <div><dt><code>otp add</code></dt><dd>セットアップキーや登録リンクで1件登録します。キーを使う場合はアカウント名を入力し、サービス名は任意で設定します。</dd></div>
             <div><dt><code>otp import</code></dt><dd>カメラでQRを読み取ります。カメラの既定番号は0です。別のカメラは <code>otp import --camera 1</code>、画像ファイルは <code>otp import setup.png</code> のように指定します。</dd></div>
             <div><dt><code>otp list</code></dt><dd>通常一覧のアカウントのIDと名前を表示します。</dd></div>
