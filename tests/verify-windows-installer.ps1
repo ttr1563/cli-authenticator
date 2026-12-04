@@ -86,6 +86,11 @@ try {
     $fresh = Set-TestProfile 'fresh profile'
     Invoke-TestInstall $candidate $fresh $version
     $freshApp = Join-Path $fresh $version
+    if ($env:UPDATE_TEST_APP_FILE) {
+        $updateTest = Join-Path $PSScriptRoot 'verify-update-release.py'
+        & (Join-Path $freshApp 'runtime\python.exe') -I -B $updateTest $freshApp (Join-Path $fresh 'bin\otp.cmd') 'windows-x64' $pty
+        if ($LASTEXITCODE -ne 0) { throw 'The native update scenario failed.' }
+    }
     & (Join-Path $freshApp 'runtime\python.exe') -I -B $test fresh $freshApp $pty $qr
     if ($LASTEXITCODE -ne 0) { throw 'Fresh installation, terminal or security checks failed.' }
 

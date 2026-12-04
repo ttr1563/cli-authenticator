@@ -336,6 +336,10 @@ def main():
         installed = user_dir / ".local/opt/cli-authenticator" / version
         launcher = user_dir / ".local/bin/otp"
         assert (installed / ".archive-sha256").read_text().strip() == asset["sha256"]
+        if os.environ.get("UPDATE_TEST_APP_FILE"):
+            subprocess.run([str(installed / "runtime/bin/python3.12"), "-I", "-B",
+                            str(ROOT / "tests/verify-update-release.py"), str(installed), str(launcher), target],
+                           check=True, cwd=scratch)
         verify_cli(launcher, installed, scratch, environment, target)
         verify_legacy_pin_migration(installed / "otp", scratch, environment, target)
         verify_homebrew(target, candidate, remote, archive, scratch)
