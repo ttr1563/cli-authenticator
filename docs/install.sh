@@ -6,22 +6,45 @@ fail() {
   exit 1
 }
 
-version=1.6.0
+version=1.7.0
 case "$(uname -s):$(uname -m)" in
   Darwin:arm64)
     platform=macos-apple-silicon
-    checksum=b5338414b55ab8f926fc6886913af0069856e8bef896830f7d5c9bd033c0e11d ;;
+    checksum=96b5bc286d0af5e3178b7ed3a28faf67a3e8649770f8723ef75a8ced386ee206 ;;
   Darwin:x86_64)
     platform=macos-intel
-    checksum=1d7d690f6904023b9d3187322445a701852dd370fc0828cde01ae35aa892d168 ;;
+    checksum=48677211c316ff6d96950265a1a48762180bf1986ab4efcd3b8bc9a980d201da ;;
   Linux:x86_64)
     platform=linux-x64
-    checksum=44f2479bfdbad1a8efa4bcac7312e0e2184346032589c8eef487db5ba7d97ace ;;
+    checksum=e4ddba1d812a6061f39f8ae9be24ce91ad8de835d94cdaecc18acaa6f1ba175e ;;
   Linux:aarch64|Linux:arm64)
     platform=linux-arm64
-    checksum=b18bfe67c6b8051dda2181f9e05066d804cbf3740152914eb93562a18fa6182b ;;
+    checksum=884e69c7a8924381ebca28dc8c692b482ff2ae7017e25a9ec46e7f1d6d518050 ;;
   *) fail 'Use the OS-specific download at https://ttr1563.github.io/cli-authenticator/.' ;;
 esac
+
+current=
+if [ "$#" -ne 0 ]; then
+  [ "$#" -eq 4 ] && [ "$1" = '--update' ] || fail 'Unexpected installer arguments.'
+  version=$2
+  checksum=$3
+  current=$4
+  case "$version:$current" in *[!0123456789.:]*) fail 'An update requires a newer stable version.' ;; esac
+  LC_ALL=C awk -v to="$version" -v from="$current" '
+    BEGIN {
+      pattern = "^(0|[1-9][0-9]{0,5})([.](0|[1-9][0-9]{0,5})){2}$"
+      if (to !~ pattern || from !~ pattern) exit 1
+      split(to, target, ".")
+      split(from, current, ".")
+      for (i = 1; i <= 3; i++) {
+        if (target[i] + 0 != current[i] + 0) exit !(target[i] + 0 > current[i] + 0)
+      }
+      exit 1
+    }
+  ' || fail 'An update requires a newer stable version.'
+  [ "${#checksum}" -eq 64 ] || fail 'An update requires a SHA-256 checksum.'
+  case "$checksum" in *[!0123456789abcdef]*) fail 'An update requires a SHA-256 checksum.' ;; esac
+fi
 
 : "${HOME:?HOME must point to your user directory}"
 root="$HOME/.local/opt/cli-authenticator"
@@ -48,10 +71,22 @@ cleanup() {
 trap cleanup 0
 trap 'exit 1' HUP INT TERM
 
+if [ -n "$current" ]; then
+  expected=$(printf 'exec "$HOME/.local/opt/cli-authenticator/%s/otp" "$@"\n' "$current")
+  [ ! -L "$launcher" ] && [ -f "$launcher" ] && grep -Fxq "$marker" "$launcher" &&
+    grep -Fxq "$expected" "$launcher" ||
+    fail 'The active installation changed. Run otp update again from the active launcher.'
+fi
+
+verify_installation() {
+  [ -x "$1/otp" ] && "$1/otp" --help >/dev/null || return 1
+  [ -z "$current" ] || [ "$("$1/otp" --version)" = "CLI Authenticator $version" ]
+}
+
 if [ -L "$target" ] || [ -e "$target" ]; then
   [ ! -L "$target" ] && [ -d "$target" ] &&
     [ -f "$target/.archive-sha256" ] && grep -Fxq "$checksum" "$target/.archive-sha256" &&
-    "$target/otp" --help >/dev/null || fail "Existing installation at $target could not be verified."
+    verify_installation "$target" || fail "Existing installation at $target could not be verified."
 else
   scratch=$(mktemp -d "$root/.install.XXXXXX")
   filename="cli-authenticator-$platform.tar.gz"
@@ -69,8 +104,8 @@ else
   fi
 
   tar -xzf "$scratch/$filename" -C "$scratch"
-  "$scratch/cli-authenticator/otp" --help >/dev/null ||
-    fail 'The bundled executable could not start on this computer.'
+  verify_installation "$scratch/cli-authenticator" ||
+    fail 'The bundled executable could not be verified on this computer.'
   printf '%s\n' "$checksum" > "$scratch/cli-authenticator/.archive-sha256"
   mv "$scratch/cli-authenticator" "$target"
 fi
