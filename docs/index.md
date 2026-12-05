@@ -206,7 +206,7 @@ $ otp show 2
         <article id="import">
           <h3>Google Authenticatorから移行する</h3>
           <p><a href="https://support.google.com/accounts/answer/1066447?hl=ja">Googleの手順</a>で移行QRを表示し、<code>otp import</code> で読み取ります。QRが複数ある場合は、同じ操作内ですべて読み取ります。</p>
-          <p>画像から読み取る場合は <code>otp import page1.png page2.jpg</code> のように指定します。移行用QRの形式バージョン1に対応しています。</p>
+          <p>画像から読み取る場合は <code>otp import page1.png page2.jpg</code> のように指定します。移行用QRの形式1・2の時間ベース認証（TOTP）に対応しています。</p>
         </article>
       </div>
     </section>
