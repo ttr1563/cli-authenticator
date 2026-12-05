@@ -107,7 +107,7 @@ def create_qr(archive, destination):
         exec(importer.get_code("__main__"), module.__dict__)
     finally:
         sys.path.pop(0)
-    payload = module.Migration(version=1, size=1, index=0, batch_id=1)
+    payload = module.Migration(version=2, size=1, index=0, batch_id=1)
     payload.entries.add(name=ACCOUNT, issuer=ISSUER, secret=SECRET, type=2)
     uri = b"otpauth-migration://offline?data=" + base64.b64encode(payload.SerializeToString())
     barcode = zxingcpp.create_barcode(uri, zxingcpp.BarcodeFormat.QRCode)
