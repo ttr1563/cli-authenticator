@@ -113,8 +113,11 @@ def qr_fixtures(directory, archived_app):
         exec(zipimport.zipimporter(str(archived_app)).get_code("__main__"), app.__dict__)
     finally:
         sys.path.pop(0)
+    legacy = app.Migration(version=1, size=1, batch_id=123)
+    legacy.entries.add(name="migration-legacy", issuer="Fixture", secret=SECRET, type=2)
+    write(b"otpauth-migration://offline?data=" + base64.b64encode(legacy.SerializeToString()), "legacy.png")
     for index in range(2):
-        payload = app.Migration(version=1, size=2, index=index, batch_id=124)
+        payload = app.Migration(version=2, size=2, index=index, batch_id=124)
         payload.entries.add(name=f"migration-{index}", issuer="Fixture", secret=SECRET, type=2)
         write(b"otpauth-migration://offline?data=" + base64.b64encode(payload.SerializeToString()), f"page-{index}.png")
 
@@ -183,6 +186,7 @@ def verify_cli(launcher, installed, scratch, environment, target):
     first_page = str(scratch / "page-0.png")
     assert b"Export is incomplete" in terminal(launcher, ["import", first_page], PROMPTS, environment, status=1)
     assert b"Imported 2" in terminal(launcher, ["import", first_page, str(scratch / "page-1.png")], PROMPTS, environment)
+    assert b"Imported 1" in terminal(launcher, ["import", str(scratch / "legacy.png")], PROMPTS, environment)
     assert b"2  Fixture / qr@example.invalid" in terminal(launcher, ["list"], PROMPTS, environment)
     assert re.search(rb"\b\d{6}  \(\d+s remaining\)", terminal(launcher, ["show", "1"], PROMPTS, environment))
     assert re.search(rb"\b\d{8}  \(\d+s remaining\)", terminal(launcher, ["show", "2"], PROMPTS, environment))
