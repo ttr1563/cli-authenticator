@@ -117,8 +117,9 @@ def qr_fixtures(directory, archived_app):
     legacy.entries.add(name="migration-legacy", issuer="Fixture", secret=SECRET, type=2)
     write(b"otpauth-migration://offline?data=" + base64.b64encode(legacy.SerializeToString()), "legacy.png")
     for index in range(2):
-        payload = app.Migration(version=2, size=2, index=index, batch_id=124)
-        payload.entries.add(name=f"migration-{index}", issuer="Fixture", secret=SECRET, type=2)
+        payload = app.Migration(version=2, size=2, index=index)
+        payload.entries.add(name=f"migration-{index}", issuer="Fixture", secret=SECRET, type=2,
+                            unique_id=f"synthetic-google-account-{index}")
         write(b"otpauth-migration://offline?data=" + base64.b64encode(payload.SerializeToString()), f"page-{index}.png")
 
 
