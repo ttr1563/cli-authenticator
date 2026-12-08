@@ -90,7 +90,7 @@ picker.addEventListener("keydown", event => {
     const visible = demoAccounts.filter(account => !account.hidden);
     const first = event.key === "Home" || event.key === "PageUp";
     (visible[first ? 0 : visible.length - 1] || picker).focus();
-  } else if (!searching && event.key === "c" && copyAvailable) {
+  } else if (!searching && copyAvailable && ["Enter", " ", "c"].includes(event.key)) {
     copyDemoCode();
   } else if (!searching && event.key === "/") {
     demoSearch.focus();

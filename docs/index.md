@@ -61,7 +61,7 @@ permalink: /
                 <button type="button" aria-pressed="false" disabled>Example / work@example.invalid</button>
                 <p class="demo-empty" hidden>No matching accounts.</p>
               </div>
-              <div class="demo-keys">Up/Down <span>/ Search</span> <span class="demo-copy-key" hidden>c Copy</span> <span>q Quit</span></div>
+              <div class="demo-keys">Up/Down <span>/ Search</span> <span class="demo-copy-key" hidden>Enter/Space/c Copy</span> <span>q Quit</span></div>
               <div class="demo-detail" role="status">Home/End &nbsp; PgUp/PgDn</div>
             </div>
             <button class="demo-reopen" type="button" hidden>もう一度開く</button>
@@ -159,7 +159,7 @@ sh install.sh
           <dl>
             <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>一覧のアカウントを選びます。<kbd>Home</kbd>／<kbd>End</kbd> で先頭・末尾へ、<kbd>Page Up</kbd>／<kbd>Page Down</kbd> でページ単位に移動します。</dd></div>
             <div><dt><kbd>/</kbd></dt><dd><code>Search</code> にアカウント名やサービス名の一部を入力します。<kbd>Enter</kbd> で絞り込んだ一覧に戻り、一覧で <kbd>Esc</kbd> を押すと検索を解除します。</dd></div>
-            <div><dt><kbd>c</kbd> または <code>[Copy]</code></dt><dd>クリップボードが使えるデスクトップでは、一覧で <kbd>c</kbd> を押すか <code>[Copy]</code> をクリックすると、選んだコードだけをコピーできます。</dd></div>
+            <div><dt><kbd>Enter</kbd> <kbd>Space</kbd> <kbd>c</kbd></dt><dd>クリップボードが使えるデスクトップでは、一覧で <kbd>Enter</kbd>・<kbd>Space</kbd>・<kbd>c</kbd> のいずれかを押すか、<code>[Copy]</code> をクリックすると、選んだコードをコピーできます。</dd></div>
             <div><dt><kbd>q</kbd></dt><dd>一覧から対話画面を閉じます。</dd></div>
           </dl>
           <p>Linuxデスクトップでコピーするには、Waylandの <code>wl-copy</code> またはX11の <code>xclip</code> を使います。SSHでは画面に表示されたコードを確認できます。</p>
