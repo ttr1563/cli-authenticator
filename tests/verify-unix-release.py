@@ -182,6 +182,10 @@ def verify_cli(launcher, installed, scratch, environment, target):
     assert b"No accounts" in terminal(launcher, [], [], dict(environment, TERM="xterm-256color"))
     add = [(SETUP, KEY), (b"Account name: ", b"manual@example.invalid"), (b"Service name (optional): ", b"Fixture")]
     assert b"Imported 1" in terminal(launcher, ["add"], CREATE_PIN + add, environment)
+    assert b"Fixture / manual@example.invalid" in terminal(
+        launcher, ["list"], [(VAULT, "００４２".encode())], environment
+    )
+    assert b"Cancelled." in terminal(launcher, [], [(VAULT, b"q")], environment, status=1)
     assert b"Imported 1" in terminal(launcher, ["import", str(scratch / "setup.png")], PROMPTS, environment)
     assert b"already registered 1" in terminal(launcher, ["add"], PROMPTS + [(SETUP, LINK)], environment)
     first_page = str(scratch / "page-0.png")

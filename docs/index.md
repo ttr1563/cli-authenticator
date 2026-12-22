@@ -124,9 +124,9 @@ sh install.sh
             <div class="snippet">
               <button class="copy" type="button" hidden>コピー</button>
               <pre tabindex="0"><code>sudo dnf install \
-  "https://github.com/ttr1563/cli-authenticator/releases/download/v1.7.0/cli-authenticator-1.7.0-1.$(uname -m).rpm"</code></pre>
+  "https://github.com/ttr1563/cli-authenticator/releases/download/v1.7.6/cli-authenticator-1.7.6-1.$(uname -m).rpm"</code></pre>
             </div>
-            <p><code>yum</code> を使う環境では <code>dnf</code> を置き換えます。RPM署名を必須にしている環境では、<a href="#shell">シェルインストーラー</a>を使います。<a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.7.0/RPM-SHA256SUMS.txt">RPMのSHA-256</a></p>
+            <p><code>yum</code> を使う環境では <code>dnf</code> を置き換えます。RPM署名を必須にしている環境では、<a href="#shell">シェルインストーラー</a>を使います。<a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.7.6/RPM-SHA256SUMS.txt">RPMのSHA-256</a></p>
           </div>
         </details>
         <p class="visually-hidden" id="copy-status" role="status"></p>
@@ -151,6 +151,7 @@ sh install.sh
         <article id="vault-unlock">
           <h3>保管庫の解除</h3>
           <p>初回に数字4桁のPINを設定し、保管庫の解除に使います。PINを3回連続で間違えると30分待機します。</p>
+          <p>v1.7.6以降のPIN欄では半角・全角の数字を入力できます。入力を中断するには <kbd>q</kbd> を入力して <kbd>Enter</kbd> を押します。</p>
           <p>パスフレーズ方式から更新した場合は、初回だけ従来のパスフレーズを入力してPINを設定します。登録済みのアカウントは引き継がれます。</p>
         </article>
         <article id="terminal-ui">
@@ -220,26 +221,26 @@ $ otp show 2
         <dl class="downloads">
           <div>
             <dt>Windows <small>10 / 11</small></dt>
-            <dd><a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.7.0/cli-authenticator-windows-x64.zip">x64 ZIP</a></dd>
+            <dd><a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.7.6/cli-authenticator-windows-x64.zip">x64 ZIP</a></dd>
           </div>
           <div>
             <dt>macOS <small>11以降</small></dt>
             <dd>
-              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.7.0/cli-authenticator-macos-apple-silicon.tar.gz">Appleシリコン</a>
-              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.7.0/cli-authenticator-macos-intel.tar.gz">Intel</a>
+              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.7.6/cli-authenticator-macos-apple-silicon.tar.gz">Appleシリコン</a>
+              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.7.6/cli-authenticator-macos-intel.tar.gz">Intel</a>
             </dd>
           </div>
           <div>
             <dt>Linux <small>glibc 2.28以降</small></dt>
             <dd>
-              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.7.0/cli-authenticator-linux-x64.tar.gz">x64</a>
-              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.7.0/cli-authenticator-linux-arm64.tar.gz">ARM64</a>
+              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.7.6/cli-authenticator-linux-x64.tar.gz">x64</a>
+              <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.7.6/cli-authenticator-linux-arm64.tar.gz">ARM64</a>
             </dd>
           </div>
         </dl>
         <p class="release-links">
-          <a href="https://github.com/ttr1563/cli-authenticator/releases/tag/v1.7.0">リリースノート</a>
-          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.7.0/SHA256SUMS.txt">SHA-256</a>
+          <a href="https://github.com/ttr1563/cli-authenticator/releases/tag/v1.7.6">リリースノート</a>
+          <a href="https://github.com/ttr1563/cli-authenticator/releases/download/v1.7.6/SHA256SUMS.txt">SHA-256</a>
         </p>
       </div>
     </section>

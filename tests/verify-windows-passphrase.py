@@ -243,6 +243,8 @@ def main():
         assert b"No accounts" in console([])
         create_qr(archive, Path(qr))
         assert b"Imported 1" in console(["import", qr], [(CREATE, password), (CONFIRM, password)])
+        assert ACCOUNT.encode() in console(["list"], [(PROMPT, "００４２")])
+        assert b"Cancelled." in console([], [(PROMPT, "q")], status=1)
         verify_camera(archive)
         key = base64.b32encode(SECRET).decode().rstrip("=")
         manual = console(["add"], [
