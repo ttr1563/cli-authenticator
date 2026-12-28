@@ -15,7 +15,7 @@ permalink: /
     gtag('js', new Date());
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
+  <meta name="robots" content="index, follow">
   <meta name="description" content="Windows、macOS、Linuxで使えるターミナル用の2段階認証アプリ。セットアップキーやQRを登録し、ワンタイムコードを表示します。">
   <title>CLI Authenticator — ターミナルの2段階認証アプリ</title>
   <link rel="canonical" href="https://ttr1563.github.io/cli-authenticator/">
